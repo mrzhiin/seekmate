@@ -8,7 +8,7 @@ import {
 import * as v from "valibot";
 import { ExpoExtraSchema } from "./types/expoExtra";
 
-const VersionCode = 20;
+const VersionCode = 21;
 const PackageIdentifier = "com.angiin.seekmate";
 const abis =
 	typeof process.env.APP_RELEASE_ABIS === "string" &&

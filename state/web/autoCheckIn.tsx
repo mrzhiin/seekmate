@@ -2,7 +2,7 @@ import { useContext, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { getAttendanceQueryOptions } from "@/hooks/services/useAttendanceQuery";
-import { ToastAndroid } from "@/lib/toast";
+import { toast } from "@/lib/toast";
 import { queryClient } from "@/state/query";
 import { appStore } from "@/store/appStore";
 import { userStore } from "@/store/userStore";
@@ -36,15 +36,15 @@ export const AutoCheckIn = () => {
 						queryClient.invalidateQueries({
 							queryKey: getAttendanceQueryOptions(userId).queryKey,
 						});
-						ToastAndroid.show(t("mine.attendance.success"), ToastAndroid.SHORT);
+						toast.success(t("mine.attendance.success"));
 					} else {
-						ToastAndroid.show(t("mine.attendance.failed"), ToastAndroid.SHORT);
+						toast.error(t("mine.attendance.failed"));
 					}
 				}
 			})
 			.catch(() => {
 				if (!cancelled) {
-					ToastAndroid.show(t("mine.attendance.failed"), ToastAndroid.SHORT);
+					toast.error(t("mine.attendance.failed"));
 				}
 			});
 

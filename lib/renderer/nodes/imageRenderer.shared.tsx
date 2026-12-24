@@ -1,8 +1,14 @@
 import Constants from "expo-constants";
-import { File } from "expo-file-system";
-import { startActivityAsync } from "expo-intent-launcher";
-import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Pressable } from "react-native";
+import {
+	type ComponentType,
+	memo,
+	type ReactNode,
+	useCallback,
+	useEffect,
+	useMemo,
+	useState,
+} from "react";
+import { StyleSheet, View } from "react-native";
 import { ErrorFallback } from "@/components/errorFallback";
 import { Spinner } from "@/components/spinner";
 import {
@@ -10,8 +16,8 @@ import {
 	type ImageError,
 	type LoadedImage,
 } from "@/components/ui/image";
+import { config } from "@/lib/config";
 import { Sentry } from "@/lib/sentry";
-import { config } from "../../config";
 import type { ExtractFromPredicate, isImageNode } from "../types";
 
 class InvalidImageUrlError extends Error {
@@ -105,15 +111,27 @@ const useRendererImageRequestSource = (url?: string) => {
 	}, [url, userAgent]);
 };
 
+export type ImagePreviewProps = {
+	altText: string;
+	children: ReactNode;
+	image?: LoadedImage;
+	onError: (error: Error) => void;
+};
+
+export type ImageRendererProps = { node: ExtractFromPredicate<isImageNode> };
+
 const RendererImageView = memo(
 	({
+		altText,
+		Preview,
 		source,
 	}: {
+		altText: string;
+		Preview: ComponentType<ImagePreviewProps>;
 		source: NonNullable<
 			ReturnType<typeof useRendererImageRequestSource>["source"]
 		>;
 	}) => {
-		const isSavingRef = useRef(false);
 		const [image, setImage] = useState<LoadedImage>();
 		const [error, setError] = useState<Error>();
 
@@ -140,53 +158,35 @@ const RendererImageView = memo(
 		const aspect = image ? (image.width ?? 1) / (image.height ?? 1) : undefined;
 
 		return (
-			<Pressable
-				onPress={async () => {
-					if (!image) return;
-					if (isSavingRef.current) return;
-
-					try {
-						isSavingRef.current = true;
-
-						const path = await image.saveToTemporaryFileAsync("png");
-						const file = new File(`file://${path}`);
-
-						if (file.exists && file.contentUri) {
-							await startActivityAsync("android.intent.action.VIEW", {
-								data: file.contentUri,
-								flags: 1,
-								type: "image/png",
-							});
-						}
-					} catch (error) {
-						handleImageError(
-							error instanceof Error ? error : new Error(String(error)),
-						);
-					} finally {
-						isSavingRef.current = false;
-					}
-				}}
-			>
+			<Preview altText={altText} image={image} onError={handleImageError}>
 				{!image && <Spinner />}
-				<Image
-					onImageError={handleImageError}
-					onImageLoad={setImage}
-					source={source}
+				<View
+					className="self-center overflow-hidden rounded-lg border-border"
 					style={{
 						opacity: image ? 1 : 0,
 						width: image ? "100%" : 1,
 						height: image ? undefined : 1,
-						maxWidth: image?.width,
-						aspectRatio: aspect,
+						maxWidth: image && Math.min(image.width, 720),
+						borderWidth: StyleSheet.hairlineWidth,
 					}}
-				/>
-			</Pressable>
+				>
+					<Image
+						onImageError={handleImageError}
+						onImageLoad={setImage}
+						source={source}
+						style={{ width: "100%", aspectRatio: aspect }}
+					/>
+				</View>
+			</Preview>
 		);
 	},
 );
 
-export const ImageRenderer = memo(
-	({ node }: { node: ExtractFromPredicate<isImageNode> }) => {
+export const RendererImage = memo(
+	({
+		node,
+		Preview,
+	}: ImageRendererProps & { Preview: ComponentType<ImagePreviewProps> }) => {
 		const src = useMemo(() => normalizeImageUrl(node.src), [node.src]);
 		const { source, error } = useRendererImageRequestSource(src);
 
@@ -198,6 +198,13 @@ export const ImageRenderer = memo(
 			return <Spinner />;
 		}
 
-		return <RendererImageView key={source.uri} source={source} />;
+		return (
+			<RendererImageView
+				key={source.uri}
+				altText={node.altText}
+				Preview={Preview}
+				source={source}
+			/>
+		);
 	},
 );

@@ -51,7 +51,7 @@ import {
 	refreshPostCommentsTail,
 } from "@/lib/query/postComments";
 import { Sentry } from "@/lib/sentry";
-import { ToastAndroid } from "@/lib/toast";
+import { longToastOptions, toast } from "@/lib/toast";
 import { userStore } from "@/store/userStore";
 
 const VirtualizedListScrollView = forwardRef<
@@ -207,7 +207,7 @@ const PostViewContent = ({
 			});
 		} catch (error) {
 			Sentry.captureException(error);
-			ToastAndroid.show(t("errorFallback.message"), ToastAndroid.LONG);
+			toast.error(t("errorFallback.message"), longToastOptions);
 		}
 	}, [id, userId, queryClient, originalQueryKey, t]);
 
@@ -464,11 +464,6 @@ const PostViewContent = ({
 							}}
 						/>
 					}
-					ItemSeparatorComponent={({ leadingItem }) =>
-						"comments" in leadingItem ? null : (
-							<View className="ml-17 h-px bg-border opacity-50" />
-						)
-					}
 					renderScrollComponent={memoList}
 				/>
 				{userId ? (
@@ -489,10 +484,7 @@ const PostViewContent = ({
 								onPost={() => {
 									refreshLastCommentsPage().catch((error: unknown) => {
 										Sentry.captureException(error);
-										ToastAndroid.show(
-											t("errorFallback.message"),
-											ToastAndroid.LONG,
-										);
+										toast.error(t("errorFallback.message"), longToastOptions);
 									});
 								}}
 							/>

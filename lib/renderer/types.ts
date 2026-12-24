@@ -7,6 +7,7 @@ import type {
 } from "@lexical/rich-text";
 import type {
 	SerializedLexicalNode,
+	SerializedLineBreakNode,
 	SerializedParagraphNode,
 	SerializedRootNode,
 	SerializedTextNode,
@@ -65,7 +66,8 @@ export type isListItemNode = typeof isListItemNode;
 
 export const isLineBreakNode = (
 	node: SerializedLexicalNode,
-): node is SerializedListItemNode => node.type === "linebreak";
+): node is SerializedLineBreakNode & { type: "linebreak" } =>
+	node.type === "linebreak";
 export type isLineBreakNode = typeof isLineBreakNode;
 
 export const isQuoteNode = (

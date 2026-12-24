@@ -21,7 +21,7 @@ import { TrueSheetMenu } from "@/components/trueSheet";
 import { MaterialDesignIcons } from "@/components/ui/materialDesignIcons";
 import { Text } from "@/components/ui/text";
 import { convertFromStateToMarkdown } from "@/lib/renderer/utils";
-import { ToastAndroid } from "@/lib/toast";
+import { longToastOptions, toast } from "@/lib/toast";
 import type { ScreenName } from "@/stack/screenName";
 import type { ScreenParams } from "@/stack/screenParams";
 import { WebServiceContext } from "@/state/web";
@@ -127,12 +127,12 @@ const Screen = ({ navigation }: Props) => {
 			publishRequest
 				.then((message) => {
 					if (message.success) {
-						ToastAndroid.show(t("post.new.success"), ToastAndroid.SHORT);
+						toast.success(t("post.new.success"));
 						queryClient.invalidateQueries({ queryKey: ["posts"] });
 						queryClient.invalidateQueries({ queryKey: ["search"] });
 						navigation.goBack();
 					} else {
-						ToastAndroid.show(t("post.new.failed"), ToastAndroid.SHORT);
+						toast.error(t("post.new.failed"));
 					}
 				})
 				.catch((error: unknown) => {
@@ -140,9 +140,9 @@ const Screen = ({ navigation }: Props) => {
 						v.object({ code: v.literal("TIMEOUT") }),
 						error,
 					);
-					ToastAndroid.show(
+					toast.error(
 						t(timedOut ? "post.new.timeout" : "post.new.failed"),
-						ToastAndroid.LONG,
+						longToastOptions,
 					);
 				})
 				.finally(() => {
@@ -151,11 +151,10 @@ const Screen = ({ navigation }: Props) => {
 		},
 		(errors) => {
 			const error = Object.values(errors).find((value) => value?.message);
-			ToastAndroid.show(
+			toast.warning(
 				typeof error?.message === "string"
 					? error.message
 					: t("post.new.formError"),
-				ToastAndroid.SHORT,
 			);
 		},
 	);
@@ -185,10 +184,7 @@ const Screen = ({ navigation }: Props) => {
 		const apiKey = userDataStore.getState().nodeImageApiKey;
 
 		if (userId == null || !apiKey) {
-			ToastAndroid.show(
-				t("settings.nodeImageApiKey.required"),
-				ToastAndroid.LONG,
-			);
+			toast.warning(t("settings.nodeImageApiKey.required"), longToastOptions);
 			return;
 		}
 
@@ -229,7 +225,7 @@ const Screen = ({ navigation }: Props) => {
 				},
 			]);
 		} catch {
-			ToastAndroid.show("Upload failed", ToastAndroid.LONG);
+			toast.error("Upload failed", longToastOptions);
 		}
 	}, [t]);
 

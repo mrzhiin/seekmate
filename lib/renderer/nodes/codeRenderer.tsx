@@ -1,27 +1,22 @@
-import { memo, useContext, useMemo } from "react";
-import { Text as RNText } from "react-native";
-import { twMerge } from "tailwind-merge";
-import { NodeContext } from "../context";
-import { useRenderNodeChildren } from "../node";
-import type { ExtractFromPredicate, isQuoteNode } from "../types";
+import { memo } from "react";
+import { Platform, ScrollView, Text } from "react-native";
+import { codeText } from "../layout";
+import type { ExtractFromPredicate, isCodeNode } from "../types";
+
+export const codeFont = {
+	fontFamily: Platform.OS === "ios" ? "Menlo" : "monospace",
+};
 
 export const CodeRenderer = memo(
-	({ node }: { node: ExtractFromPredicate<isQuoteNode> }) => {
-		const nodeContext = useContext(NodeContext);
-		const value = useMemo(
-			() => ({
-				...nodeContext,
-				textClassName: twMerge(nodeContext.textClassName, "text-slate-300"),
-			}),
-			[nodeContext],
-		);
-
-		return (
-			<NodeContext.Provider value={value}>
-				<RNText className="my-2 p-2 rounded-xl bg-slate-600" selectable>
-					{useRenderNodeChildren(node.children)}
-				</RNText>
-			</NodeContext.Provider>
-		);
-	},
+	({ node }: { node: ExtractFromPredicate<isCodeNode> }) => (
+		<ScrollView horizontal className="rounded-xl bg-secondary">
+			<Text
+				className="p-3.5 text-sm leading-[22px] text-foreground"
+				style={codeFont}
+				selectable
+			>
+				{codeText(node.children)}
+			</Text>
+		</ScrollView>
+	),
 );

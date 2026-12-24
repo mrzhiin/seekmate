@@ -22,17 +22,27 @@ const CategorySlugMap = new Map<
 	["sandbox", "palette"],
 ]);
 
+export const getCategoryIconName = (
+	slug: string,
+): MaterialDesignIconsIconName | undefined => {
+	return CategorySlugMap.get(slug);
+};
+
 export const CategoryIcons = ({
 	slug,
 	size,
+	color,
 	className = "text-foreground",
 }: {
 	slug: string;
 	size?: number;
+	color?: string;
 	className?: string;
 }) => {
-	const _ = CategorySlugMap.get(slug) || "shape-plus";
+	const _ = getCategoryIconName(slug) || "shape-plus";
 	const styles = useResolveClassNames(className);
 
-	return <MaterialDesignIcons name={_} size={size} color={styles.color} />;
+	return (
+		<MaterialDesignIcons name={_} size={size} color={color ?? styles.color} />
+	);
 };

@@ -33,6 +33,9 @@ const Screen = () => {
 				component={ScreenHome}
 				options={{
 					tabBarLabel: t("tabs.home.tab"),
+					tabBarRepeatedPressBehavior: {
+						scrollToTop: false,
+					},
 					tabBarIcon: () => {
 						return {
 							type: "image",

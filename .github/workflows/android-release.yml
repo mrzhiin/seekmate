@@ -128,7 +128,7 @@ jobs:
           printf '%s' "$APP_GOOGLE_SERVICES_BASE64" | base64 --decode > "$APP_GOOGLE_SERVICES_FILE"
 
       - name: Prebuild Android project
-        run: pnpm run prebuild
+        run: pnpm run prebuild:android
         env:
           APP_RELEASE_STORE_PASSWORD: ${{ secrets.APP_RELEASE_STORE_PASSWORD }}
           APP_RELEASE_KEY_ALIAS: ${{ secrets.APP_RELEASE_KEY_ALIAS }}
@@ -145,7 +145,7 @@ jobs:
           cache: gradle
 
       - name: Build Android APK
-        run: pnpm run build:apk
+        run: pnpm run build:android:apk
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}
@@ -232,7 +232,7 @@ jobs:
           printf '%s' "$APP_GOOGLE_SERVICES_BASE64" | base64 --decode > "$APP_GOOGLE_SERVICES_FILE"
 
       - name: Prebuild Android project
-        run: pnpm run prebuild
+        run: pnpm run prebuild:android
         env:
           APP_RELEASE_STORE_PASSWORD: ${{ secrets.APP_RELEASE_STORE_PASSWORD }}
           APP_RELEASE_KEY_ALIAS: ${{ secrets.APP_RELEASE_KEY_ALIAS }}
@@ -249,7 +249,7 @@ jobs:
           cache: gradle
 
       - name: Build Android AAB
-        run: pnpm run build
+        run: pnpm run build:android:aab
         env:
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           SENTRY_PROJECT: ${{ secrets.SENTRY_PROJECT }}

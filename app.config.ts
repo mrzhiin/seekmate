@@ -9,6 +9,7 @@ import * as v from "valibot";
 import { ExpoExtraSchema } from "./types/expoExtra";
 
 const VersionCode = 20;
+const PackageIdentifier = "com.angiin.seekmate";
 const abis =
 	typeof process.env.APP_RELEASE_ABIS === "string" &&
 	process.env.APP_RELEASE_ABIS.length
@@ -63,13 +64,27 @@ const config = ({ config }: ConfigContext): ExpoConfig => {
 			{
 				supportedLocales: {
 					android: ["en", "zh-Hans"],
+					ios: ["en", "zh-Hans"],
 				},
 			},
 		],
 		[
 			"expo-font",
 			{
-				fonts: ["./assets/fonts/SeekMateEmoji.ttf"],
+				android: {
+					fonts: [
+						{
+							fontFamily: "SeekMateEmoji",
+							fontDefinitions: [
+								{
+									path: "./assets/fonts/SeekMateEmoji.android.ttf",
+									weight: 400,
+								},
+							],
+						},
+					],
+				},
+				ios: { fonts: ["./assets/fonts/SeekMateEmoji.ios.ttf"] },
 			},
 		],
 	];
@@ -118,11 +133,16 @@ const config = ({ config }: ConfigContext): ExpoConfig => {
 			...config,
 			name: "SeekMate",
 			slug: "seekmate",
-			platforms: ["android"],
+			platforms: ["android", "ios"],
 			userInterfaceStyle: "automatic",
 			icon: "./assets/app/adaptive-icon.png",
+			ios: {
+				bundleIdentifier: PackageIdentifier,
+				buildNumber: String(VersionCode),
+				supportsTablet: false,
+			},
 			android: {
-				package: "com.angiin.seekmate",
+				package: PackageIdentifier,
 				versionCode: VersionCode,
 				googleServicesFile: process.env.APP_GOOGLE_SERVICES_FILE || undefined,
 			},

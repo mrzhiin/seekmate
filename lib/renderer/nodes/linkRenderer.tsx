@@ -14,7 +14,10 @@ export const LinkRenderer = memo(
 		const value = useMemo(
 			() => ({
 				...nodeContext,
-				textClassName: twMerge(nodeContext.textClassName, "text-primary"),
+				textClassName: twMerge(
+					nodeContext.textClassName,
+					"text-primary dark:text-blue-400 underline",
+				),
 			}),
 			[nodeContext],
 		);
@@ -38,7 +41,12 @@ export const LinkRenderer = memo(
 
 		return (
 			<NodeContext.Provider value={value}>
-				<RNText onPress={onPress} selectable>
+				<RNText
+					accessibilityRole="link"
+					className={value.textClassName}
+					onPress={onPress}
+					selectable
+				>
 					{useRenderNodeChildren(node.children)}
 				</RNText>
 			</NodeContext.Provider>

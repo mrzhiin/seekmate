@@ -5,7 +5,7 @@ import { StyleSheet, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import * as v from "valibot";
 import { useCSSVariableString } from "@/hooks/useStyle";
-import { ToastAndroid } from "@/lib/toast";
+import { longToastOptions, toast } from "@/lib/toast";
 import { WebServiceContext } from "@/state/web";
 import { createPostCommentScript } from "@/state/web/scripts";
 import { Pressable } from "../pressable";
@@ -57,16 +57,16 @@ export const InputBar = ({
 				if (message.success) {
 					setText("");
 					onPost?.();
-					ToastAndroid.show(t("post.inputBar.success"), ToastAndroid.SHORT);
+					toast.success(t("post.inputBar.success"));
 				} else {
-					ToastAndroid.show(t("post.inputBar.failed"), ToastAndroid.SHORT);
+					toast.error(t("post.inputBar.failed"));
 				}
 			})
 			.catch((error: unknown) => {
 				const timedOut = v.is(v.object({ code: v.literal("TIMEOUT") }), error);
-				ToastAndroid.show(
+				toast.error(
 					t(timedOut ? "post.inputBar.timeout" : "post.inputBar.failed"),
-					ToastAndroid.LONG,
+					longToastOptions,
 				);
 			})
 			.finally(() => {

@@ -1,44 +1,42 @@
-import { memo, useContext, useMemo } from "react";
-import { Text as RNText } from "react-native";
+import { memo, useContext } from "react";
+import { Text } from "react-native";
 import { twMerge } from "tailwind-merge";
 import { NodeContext } from "../context";
 import { useRenderNodeChildren } from "../node";
 import type { ExtractFromPredicate, isHeadingNode } from "../types";
 
+const headingStyles = {
+	lg: {
+		h1: "text-xl leading-7 font-bold",
+		h2: "text-lg leading-[26px] font-bold",
+		h3: "text-[17px] leading-[25px] font-semibold",
+		h4: "text-base leading-6 font-semibold",
+		h5: "text-base leading-6 font-semibold",
+		h6: "text-[15px] leading-[23px] font-semibold text-secondary-foreground",
+	},
+	base: {
+		h1: "text-lg leading-[26px] font-bold",
+		h2: "text-[17px] leading-[25px] font-bold",
+		h3: "text-base leading-6 font-semibold",
+		h4: "text-[15px] leading-6 font-semibold",
+		h5: "text-[15px] leading-6 font-semibold",
+		h6: "text-[15px] leading-6 font-semibold text-secondary-foreground",
+	},
+};
+
 export const HeadingRenderer = memo(
 	({ node }: { node: ExtractFromPredicate<isHeadingNode> }) => {
-		const nodeContext = useContext(NodeContext);
-		const value = useMemo(() => {
-			let c = "";
-
-			switch (node.tag) {
-				case "h1":
-					c = "text-3xl";
-					break;
-				case "h2":
-					c = "text-2xl";
-					break;
-				case "h3":
-					c = "text-xl";
-					break;
-				case "h4":
-					c = "text-lg";
-					break;
-				default:
-					break;
-			}
-
-			return {
-				...nodeContext,
-				textClassName: twMerge(nodeContext.textClassName, c),
-			};
-		}, [nodeContext, node.tag]);
+		const context = useContext(NodeContext);
+		const textClassName = twMerge(
+			context.textClassName,
+			headingStyles[context.size][node.tag],
+		);
 
 		return (
-			<NodeContext.Provider value={value}>
-				<RNText className="my-2 pl-2 border-l-2 border-primary" selectable>
+			<NodeContext.Provider value={{ ...context, textClassName }}>
+				<Text accessibilityRole="header" className={textClassName} selectable>
 					{useRenderNodeChildren(node.children)}
-				</RNText>
+				</Text>
 			</NodeContext.Provider>
 		);
 	},

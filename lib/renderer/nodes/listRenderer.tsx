@@ -17,7 +17,7 @@ export const ListRenderer = memo(
 
 		return (
 			<NodeContext.Provider value={value}>
-				<View className="gap-2">{useRenderNodeChildren(node.children)}</View>
+				<View className="gap-1">{useRenderNodeChildren(node.children)}</View>
 			</NodeContext.Provider>
 		);
 	},

@@ -1,10 +1,14 @@
-import { memo } from "react";
+import { memo, useContext } from "react";
 import { Text as RNText } from "react-native";
-import { NodeRenderer, type TextGroup } from "../node";
+import { NodeContext } from "../context";
+import type { TextGroup } from "../layout";
+import { NodeRenderer } from "../node";
 
 export const TextsRenderer = memo(({ nodes }: { nodes: TextGroup }) => {
+	const { textClassName } = useContext(NodeContext);
+
 	return (
-		<RNText selectable>
+		<RNText className={textClassName} selectable>
 			{nodes.map((node, index) => {
 				const key = `${index}`;
 				return <NodeRenderer key={key} node={node} />;

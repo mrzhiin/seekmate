@@ -1,19 +1,27 @@
 import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
+import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import type { observable } from "@legendapp/state";
-import {
-	Computed,
-	Memo,
-	observer,
-	useObservable,
-} from "@legendapp/state/react";
+import { Memo, observer, useObservable } from "@legendapp/state/react";
 import { useNavigation, useScrollToTop } from "@react-navigation/native";
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime.js";
 import * as Linking from "expo-linking";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+	type ComponentProps,
+	memo,
+	type Ref,
+	useCallback,
+	useEffect,
+	useImperativeHandle,
+	useMemo,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, View } from "react-native";
+import type { ScrollHandlerProcessed } from "react-native-reanimated";
+import { CategoryIcons } from "@/components/icon/CategoryIcon";
 import { Pressable } from "@/components/pressable";
 import { Text } from "@/components/ui/text";
 import { useInfinitePostsQuery } from "@/hooks/services/useInfinitePostsQuery";
@@ -26,6 +34,7 @@ import { ErrorFallback } from "../errorFallback";
 import { Spinner } from "../spinner";
 import { TrueSheetMenu } from "../trueSheet";
 import { MaterialDesignIcons } from "../ui/materialDesignIcons";
+import { formatCompactCount } from "./format";
 import { UserItem } from "./userItem";
 
 dayjs.extend(relativeTime);
@@ -43,169 +52,213 @@ type PostListQuery = Pick<
 	queryKey: readonly unknown[];
 };
 
-const PostItem = observer(
-	({
-		item$,
-		onPress,
-		onLongPress,
-		onAvatarPress,
-	}: {
-		item$: ReturnType<typeof observable<Post>>;
-		onPress?: () => void;
-		onLongPress?: () => void;
-		onAvatarPress?: () => void;
-	}) => {
-		return (
-			<Pressable
-				onPress={onPress}
-				onLongPress={onLongPress}
-				className="flex-row gap-3 px-4 py-4"
-			>
-				<Computed>
-					{() => {
-						return (
-							<Avatar
-								size={48}
-								uid={item$.author.uid.get()}
-								showRank
-								enableMenu={false}
-								onPress={onAvatarPress}
-							/>
-						);
-					}}
-				</Computed>
-				<View className="flex-1 gap-1">
-					<View className="flex-row items-center">
-						<Computed>
-							{() => {
-								return (
-									<Text className="flex-1 font-semibold" numberOfLines={1}>
-										{item$.author.name.get()}
-									</Text>
-								);
-							}}
-						</Computed>
+const PIN_ICON_STYLE = { transform: [{ rotate: "45deg" }] } as const;
+const TABULAR_NUMS_STYLE = { fontVariant: ["tabular-nums"] as const };
+
+const PostItem = memo(
+	observer(
+		({
+			item$,
+			onPressPost,
+			onLongPressPost,
+			onPressAvatar,
+		}: {
+			item$: ReturnType<typeof observable<Post>>;
+			onPressPost: (id: number) => void;
+			onLongPressPost: (id: number) => void;
+			onPressAvatar: (uid: number) => void;
+		}) => {
+			const post = item$.get();
+
+			const handlePress = useCallback(() => {
+				onPressPost(post.id);
+			}, [onPressPost, post.id]);
+
+			const handleLongPress = useCallback(() => {
+				onLongPressPost(post.id);
+			}, [onLongPressPost, post.id]);
+
+			const handleAvatarPress = useCallback(() => {
+				if (post.author.uid) {
+					onPressAvatar(post.author.uid);
+				}
+			}, [onPressAvatar, post.author.uid]);
+
+			return (
+				<Pressable
+					onPress={handlePress}
+					onLongPress={handleLongPress}
+					className="flex-row items-start gap-3 px-4 py-3.5"
+				>
+					<View className="pt-0.5">
+						<Avatar
+							size={40}
+							uid={post.author.uid}
+							showRank
+							enableMenu={false}
+							onPress={handleAvatarPress}
+						/>
+					</View>
+					<View className="flex-1 gap-1.5">
 						<View className="flex-row items-center gap-2">
-							<Computed>
-								{() => {
-									return (
-										item$.isAward.get() && (
-											<MaterialDesignIcons
-												name="diamond-stone"
-												size={14}
-												className="text-amber-500"
-											/>
-										)
-									);
-								}}
-							</Computed>
-							<Computed>
-								{() => {
-									return (
-										item$.isPinned.get() && (
-											<MaterialDesignIcons
-												name="pin"
-												size={14}
-												className="text-sky-500"
-											/>
-										)
-									);
-								}}
-							</Computed>
-							<View className="rounded-full bg-muted px-2 py-0.5">
-								<Computed>
-									{() => {
-										return (
-											<Text className="text-secondary-foreground dark:text-muted-foreground">
-												{item$.category.nameZh.get()}
-											</Text>
-										);
-									}}
-								</Computed>
+							<Text
+								className="flex-1 text-[13px] leading-[18px] font-medium text-muted-foreground"
+								numberOfLines={1}
+							>
+								{post.author.name}
+							</Text>
+							<View className="flex-row items-center gap-1.5">
+								{post.isAward ? (
+									<View className="h-5 w-5 items-center justify-center rounded-full bg-amber-500/15">
+										<MaterialDesignIcons
+											name="star-four-points"
+											size={12}
+											className="text-amber-500"
+										/>
+									</View>
+								) : null}
+								{post.isPinned ? (
+									<View className="h-5 w-5 items-center justify-center rounded-full bg-sky-500/15">
+										<MaterialDesignIcons
+											name="pin-outline"
+											size={12}
+											style={PIN_ICON_STYLE}
+											className="text-sky-500"
+										/>
+									</View>
+								) : null}
+								<View className="flex-row items-center gap-1 rounded-full bg-secondary px-2 py-0.5">
+									<CategoryIcons
+										slug={post.category.slug}
+										size={11}
+										className="text-secondary-foreground dark:text-muted-foreground"
+									/>
+									<Text className="text-[11px] leading-4 font-medium text-secondary-foreground dark:text-muted-foreground">
+										{post.category.nameZh}
+									</Text>
+								</View>
 							</View>
 						</View>
-					</View>
-					<View className="flex-row items-start gap-1.5">
-						<Computed>
-							{() =>
-								item$.isLocked.get() ? (
-									<View className="pt-1">
-										<MaterialDesignIcons
-											name="lock"
-											size={14}
-											className="text-rose-400 dark:text-rose-400"
-										/>
-									</View>
-								) : null
-							}
-						</Computed>
-						<Computed>
-							{() => (
-								<Text className="flex-1 text-base" numberOfLines={2}>
-									{item$.title.get()}
-								</Text>
-							)}
-						</Computed>
-					</View>
-					<View className="mt-2 flex-row">
-						<Computed>
-							{() => {
-								return [
-									{
-										key: "view",
-										icon: "eye-outline" as const,
-										value: item$.views.get(),
-									},
-									{
-										key: "comment",
-										icon: "comment-text-outline" as const,
-										value: item$.commentsCount.get(),
-									},
-									{
-										key: "reply",
-										icon: "reply-outline" as const,
-										value: dayjs(item$.lastCommentTime.get()).fromNow(),
-									},
-								].map((x) => (
-									<View
-										className="flex-1 flex-row items-center gap-1.5"
-										key={x.key}
+						<View className="flex-row items-start gap-1.5">
+							{post.isLocked ? (
+								<View className="mt-1">
+									<MaterialDesignIcons
+										name="lock-outline"
+										size={14}
+										className="text-rose-500 dark:text-rose-400"
+									/>
+								</View>
+							) : null}
+							<Text
+								className="flex-1 text-[15px] leading-5.5 font-semibold text-foreground"
+								numberOfLines={2}
+							>
+								{post.title}
+							</Text>
+						</View>
+						<View className="mt-1 flex-row items-center justify-between gap-3">
+							<View className="flex-row items-center gap-2">
+								<View className="min-w-12 flex-row items-center gap-1">
+									<MaterialDesignIcons
+										name="chat-outline"
+										size={13}
+										className="text-muted-foreground opacity-80"
+									/>
+									<Text
+										className="text-xs leading-4 font-normal text-muted-foreground"
+										style={TABULAR_NUMS_STYLE}
 									>
-										<MaterialDesignIcons
-											name={x.icon}
-											size={14}
-											className="text-secondary-foreground dark:text-muted-foreground"
-										/>
-										<Text className="text-xs text-secondary-foreground dark:text-muted-foreground">
-											{x.value}
-										</Text>
-									</View>
-								));
-							}}
-						</Computed>
+										{formatCompactCount(post.commentsCount)}
+									</Text>
+								</View>
+								<View className="flex-row items-center gap-1">
+									<MaterialDesignIcons
+										name="poll"
+										size={13}
+										className="text-muted-foreground opacity-80"
+									/>
+									<Text
+										className="text-xs leading-4 font-normal text-muted-foreground"
+										style={TABULAR_NUMS_STYLE}
+									>
+										{formatCompactCount(post.views)}
+									</Text>
+								</View>
+							</View>
+							<Text
+								className="shrink text-xs leading-4 font-normal text-muted-foreground"
+								numberOfLines={1}
+							>
+								{dayjs(post.lastCommentTime).fromNow()}
+							</Text>
+						</View>
 					</View>
-				</View>
-			</Pressable>
-		);
-	},
+				</Pressable>
+			);
+		},
+	),
 );
 
+const LIST_STYLE = { flex: 1 } as const;
+const ALWAYS_RENDER_TOP = { top: 12 } as const;
+const SCROLL_TO_TOP_JUMP_THRESHOLD = 900;
+const SCROLL_TO_TOP_PRE_OFFSET = 640;
+const postKeyExtractor = (item: Post) => item.id.toString();
+
+export type PostListScrollHandler = ScrollHandlerProcessed<
+	Record<string, unknown>
+>;
+
+export type PostListRef = {
+	getScrollOffset: () => number;
+	scrollToTop: () => void;
+	refresh: () => void;
+};
+
 export const PostList = ({
+	ref,
 	sortBy = "postTime",
 	category,
+	contentTopInset = 0,
+	onScroll,
+	disableScrollToTop = false,
 }: {
+	ref?: Ref<PostListRef>;
 	sortBy?: "replyTime" | "postTime";
 	category?: string;
+	contentTopInset?: number;
+	onScroll?: PostListScrollHandler;
+	disableScrollToTop?: boolean;
 }) => {
 	const query = useInfinitePostsQuery({
 		sortBy,
 		category,
 	});
 
-	return <PostListView query={query} />;
+	return (
+		<PostListView
+			ref={ref}
+			query={query}
+			contentTopInset={contentTopInset}
+			onScroll={onScroll}
+			disableScrollToTop={disableScrollToTop}
+		/>
+	);
 };
 
-export const PostListView = ({ query }: { query: PostListQuery }) => {
+export const PostListView = ({
+	ref,
+	query,
+	contentTopInset = 0,
+	onScroll,
+	disableScrollToTop = false,
+}: {
+	ref?: Ref<PostListRef>;
+	query: PostListQuery;
+	contentTopInset?: number;
+	onScroll?: PostListScrollHandler;
+	disableScrollToTop?: boolean;
+}) => {
 	const listRef = useRef<LegendListRef | null>(null);
 	const postsById$ = useObservable<Record<number, Post>>({});
 	const [currentPostId, setCurrentPostId] = useState<number | null>(null);
@@ -246,6 +299,41 @@ export const PostListView = ({ query }: { query: PostListQuery }) => {
 	}, [queryClient, queryKey, refetch]);
 
 	const { isRefreshing, refresh } = useRefresh(refreshFirstPage);
+	const scrollToTopRef = useRef<LegendListRef | null>(null);
+
+	useImperativeHandle(
+		ref,
+		() => ({
+			getScrollOffset: () => listRef.current?.getState().scroll ?? 0,
+			scrollToTop: () => {
+				const list = listRef.current;
+				if (!list) {
+					return;
+				}
+
+				const currentOffset = list.getState().scroll ?? 0;
+				list.cancelScroll();
+
+				if (currentOffset > SCROLL_TO_TOP_JUMP_THRESHOLD) {
+					list.scrollToOffset({
+						offset: SCROLL_TO_TOP_PRE_OFFSET,
+						animated: false,
+					});
+					requestAnimationFrame(() => {
+						listRef.current?.scrollToOffset({ offset: 0, animated: true });
+					});
+				} else {
+					list.scrollToOffset({ offset: 0, animated: true });
+				}
+			},
+			refresh: () => {
+				if (!isRefreshing) {
+					void refresh();
+				}
+			},
+		}),
+		[isRefreshing, refresh],
+	);
 
 	const posts = useMemo(() => {
 		const _posts = data?.pages.flatMap((x) => x.posts);
@@ -259,9 +347,28 @@ export const PostListView = ({ query }: { query: PostListQuery }) => {
 	}, [data?.pages]);
 
 	const Separator = useCallback(
-		() => <View className="ml-19 h-px bg-border opacity-50" />,
+		() => <View className="ml-17 h-px bg-border opacity-50" />,
 		[],
 	);
+
+	const handlePressPost = useCallback(
+		(id: number) => {
+			navigation.navigate(ScreenName.Post, {
+				id,
+			});
+		},
+		[navigation],
+	);
+
+	const handleLongPressPost = useCallback((id: number) => {
+		setCurrentPostId(id);
+		trueSheetMenuRef.current?.present();
+	}, []);
+
+	const handlePressAvatar = useCallback((uid: number) => {
+		setCurrentAvatarUid(uid);
+		avatarMenuRef.current?.present();
+	}, []);
 
 	const renderItem = useCallback(
 		({ item }: { item: Post; index: number }) => {
@@ -271,37 +378,49 @@ export const PostListView = ({ query }: { query: PostListQuery }) => {
 				return (
 					<PostItem
 						item$={item$}
-						onPress={() => {
-							navigation.navigate(ScreenName.Post, {
-								id: item.id,
-							});
-						}}
-						onLongPress={() => {
-							setCurrentPostId(item.id);
-							trueSheetMenuRef.current?.present();
-						}}
-						onAvatarPress={() => {
-							const uid = item$.author.uid.peek();
-
-							if (uid) {
-								setCurrentAvatarUid(uid);
-								avatarMenuRef.current?.present();
-							}
-						}}
+						onPressPost={handlePressPost}
+						onLongPressPost={handleLongPressPost}
+						onPressAvatar={handlePressAvatar}
 					/>
 				);
 			} else {
 				return null;
 			}
 		},
-		[postsById$, navigation],
+		[postsById$, handlePressPost, handleLongPressPost, handlePressAvatar],
 	);
 
 	useEffect(() => {
 		postsById$.set(Object.fromEntries(posts.map((post) => [post.id, post])));
 	}, [posts, postsById$]);
 
-	useScrollToTop(listRef);
+	useEffect(() => {
+		scrollToTopRef.current = disableScrollToTop ? null : listRef.current;
+	});
+
+	useScrollToTop(scrollToTopRef);
+
+	const contentContainerStyle = useMemo(
+		() => (contentTopInset ? { paddingTop: contentTopInset } : undefined),
+		[contentTopInset],
+	);
+
+	const handleEndReached = useCallback(() => {
+		if (hasNextPage && !isFetchingNextPage) {
+			fetchNextPage();
+		}
+	}, [fetchNextPage, hasNextPage, isFetchingNextPage]);
+
+	const refreshControl = useMemo(
+		() => (
+			<RefreshControl
+				refreshing={isRefreshing}
+				onRefresh={refresh}
+				progressViewOffset={contentTopInset}
+			/>
+		),
+		[contentTopInset, isRefreshing, refresh],
+	);
 
 	if (isLoading) {
 		return (
@@ -313,36 +432,48 @@ export const PostListView = ({ query }: { query: PostListQuery }) => {
 
 	if (isLoadingError) {
 		return (
-			<View className="flex-1">
+			<View
+				className="flex-1"
+				style={contentTopInset ? { paddingTop: contentTopInset } : undefined}
+			>
 				<ErrorFallback />
 			</View>
 		);
 	}
 
+	const listProps = {
+		ref: listRef,
+		style: LIST_STYLE,
+		contentContainerStyle,
+		data: posts,
+		renderItem,
+		keyExtractor: postKeyExtractor,
+		recycleItems: true,
+		showsHorizontalScrollIndicator: false,
+		showsVerticalScrollIndicator: false,
+		refreshControl,
+		onEndReached: handleEndReached,
+		ItemSeparatorComponent: Separator,
+		estimatedItemSize: 112,
+		drawDistance: 200,
+		alwaysRender: ALWAYS_RENDER_TOP,
+	};
+
 	return (
 		<>
-			<LegendList
-				ref={listRef}
-				style={{
-					flex: 1,
-				}}
-				data={posts}
-				renderItem={renderItem}
-				keyExtractor={(item) => item.id.toString()}
-				recycleItems
-				showsHorizontalScrollIndicator={false}
-				showsVerticalScrollIndicator={false}
-				refreshControl={
-					<RefreshControl refreshing={isRefreshing} onRefresh={refresh} />
-				}
-				onEndReached={() => {
-					if (hasNextPage && !isFetchingNextPage) {
-						fetchNextPage();
+			{onScroll ? (
+				<AnimatedLegendList
+					{...listProps}
+					onScroll={
+						onScroll as unknown as ComponentProps<
+							typeof AnimatedLegendList
+						>["onScroll"]
 					}
-				}}
-				ItemSeparatorComponent={Separator}
-				estimatedItemSize={112}
-			/>
+					scrollEventThrottle={16}
+				/>
+			) : (
+				<LegendList {...listProps} />
+			)}
 			<TrueSheetMenu
 				ref={trueSheetMenuRef}
 				menus={[

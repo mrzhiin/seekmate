@@ -44,26 +44,28 @@ export const CategoriesView = () => {
 					return (
 						<View
 							key={x.slug}
-							className="p-0.5"
+							className="p-1"
 							style={{
 								width: "50%",
 							}}
 						>
-							<Pressable
-								className="bg-muted  flex-row gap-4 p-4 items-center justify-between rounded-lg"
-								onPress={() => {
-									navigation.navigate(ScreenName.Posts, {
-										category: x.slug,
-									});
-								}}
-								onLongPress={() => {
-									setCurrentSlug(x.slug);
-									trueSheetMenuRef.current?.present();
-								}}
-							>
-								<Text className="text-secondary-foreground">{x.nameZh}</Text>
-								<CategoryIcons slug={x.slug} size={28} />
-							</Pressable>
+							<View className="flex-1 overflow-hidden rounded-lg">
+								<Pressable
+									className="bg-muted  flex-row gap-4 p-4 items-center justify-between"
+									onPress={() => {
+										navigation.navigate(ScreenName.Posts, {
+											category: x.slug,
+										});
+									}}
+									onLongPress={() => {
+										setCurrentSlug(x.slug);
+										trueSheetMenuRef.current?.present();
+									}}
+								>
+									<Text className="text-secondary-foreground">{x.nameZh}</Text>
+									<CategoryIcons slug={x.slug} size={28} />
+								</Pressable>
+							</View>
 						</View>
 					);
 				})}

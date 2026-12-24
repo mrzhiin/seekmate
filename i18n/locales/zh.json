@@ -5,6 +5,10 @@
 		"cancel": "取消",
 		"retry": "重试"
 	},
+	"imagePreview": {
+		"open": "预览图片",
+		"close": "关闭预览"
+	},
 	"auth": {
 		"title": "登录",
 		"signingIn": "正在登录",

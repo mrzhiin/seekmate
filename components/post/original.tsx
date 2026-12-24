@@ -12,7 +12,7 @@ import {
 } from "@/hooks/services/usePostOriginalQuery";
 import type { PostPageData } from "@/lib/parser";
 import { queryClient } from "@/lib/query";
-import { ToastAndroid } from "@/lib/toast";
+import { toast } from "@/lib/toast";
 import { WebServiceContext } from "@/state/web";
 import {
 	createAppreciatScript,
@@ -21,9 +21,8 @@ import {
 } from "@/state/web/scripts";
 import { userStore } from "@/store/userStore";
 import { Avatar } from "../avatar";
-import { Pressable } from "../pressable";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 import { ContentView } from "./contentView";
+import { InteractionButton } from "./interactionButton";
 
 dayjs.extend(relativeTime);
 
@@ -44,18 +43,22 @@ export const Original = ({
 
 		if (createdAt) {
 			const d = dayjs(createdAt);
-			return [d.format("YYYY-MM-DD"), d.format("HH:mm:ss"), d.fromNow()];
+			return [d.format("YYYY-MM-DD"), d.format("HH:mm"), d.fromNow()];
 		}
 
 		return [];
 	}, [data?.createdAt]);
 
 	return (
-		<View className="gap-4 border-b border-border pb-3 pt-5">
-			<Text className="px-4 text-xl font-semibold" selectable>
+		<View className="gap-3.5 pb-5 pt-4">
+			<Text
+				accessibilityRole="header"
+				className="px-4 text-[21px] font-bold leading-[29px]"
+				selectable
+			>
 				{data.title}
 			</Text>
-			<View className="flex-row items-center gap-3 px-4">
+			<View className="flex-row items-center gap-2.5 px-4">
 				<Avatar
 					uid={data.author.uid}
 					size={40}
@@ -63,34 +66,33 @@ export const Original = ({
 					enableMenu={false}
 					onPress={onAvatarPress}
 				/>
-				<View className="flex-1 gap-1">
-					<View className="flex-row flex-wrap items-center gap-2">
-						<Text className="text-base font-semibold">{data.author.name}</Text>
+				<View className="flex-1 gap-0.5">
+					<View className="flex-row items-center gap-1.5">
+						<Text
+							className="shrink text-[15px] leading-5 font-semibold text-foreground"
+							numberOfLines={1}
+						>
+							{data.author.name}
+						</Text>
 						<View className="rounded-full bg-accent px-2 py-0.5">
-							<Text className="text-xs text-accent-foreground">
+							<Text className="text-[11px] leading-4 font-medium text-accent-foreground">
 								{t("post.original.poster")}
 							</Text>
 						</View>
 					</View>
-					<View className="flex-row flex-wrap items-center gap-x-2 gap-y-1">
-						<Text className="text-secondary-foreground dark:text-muted-foreground">
-							{dateDisplay}
+					{dateDisplay && (
+						<Text
+							className="text-xs leading-[18px] font-normal text-muted-foreground"
+							numberOfLines={1}
+						>
+							{dateDisplay} {timeDisplay} · {relativeDisplay}
 						</Text>
-						<Text className="text-secondary-foreground dark:text-muted-foreground">
-							{timeDisplay}
-						</Text>
-						<Text className="text-secondary-foreground dark:text-muted-foreground">
-							{relativeDisplay}
-						</Text>
-					</View>
+					)}
 				</View>
 			</View>
 			<View className="px-4">
 				{data.contentMarkdown && (
-					<ContentView
-						markdown={data.contentMarkdown}
-						textClassName="text-lg"
-					/>
+					<ContentView markdown={data.contentMarkdown} size="lg" />
 				)}
 			</View>
 			<Interactions postId={postId} data={data} />
@@ -106,18 +108,30 @@ const Interactions = ({
 	data: PostPageData;
 }) => {
 	const { t } = useTranslation();
-	const [isFavoritedLoading, setIsFavoritedLoading] = useState(false);
-	const [isUpvotedLoading, setIsUpvotedLoading] = useState(false);
-	const [isAppreciatedLoading, setIsAppreciatedLoading] = useState(false);
+	const [pendingFavoritePostId, setPendingFavoritePostId] = useState<
+		number | null
+	>(null);
+	const [pendingUpvotePostId, setPendingUpvotePostId] = useState<number | null>(
+		null,
+	);
+	const [pendingAppreciatePostId, setPendingAppreciatePostId] = useState<
+		number | null
+	>(null);
 	const webServiceContext = useContext(WebServiceContext);
 	const userId = useStore(userStore, (s) => s.id);
 	const postOriginalQueryKey = usePostOriginalQueryKey({
 		postId,
 	});
+
+	const isUpvotedPending = pendingUpvotePostId === postId;
+	const isAppreciatedPending = pendingAppreciatePostId === postId;
+	const isFavoritedPending = pendingFavoritePostId === postId;
+
 	const updatePostOriginalQuery = (
+		targetQueryKey: typeof postOriginalQueryKey,
 		updater: (draftState: NonNullable<PostOriginalData>) => void,
 	) => {
-		queryClient.setQueryData<PostOriginalData>(postOriginalQueryKey, (prev) => {
+		queryClient.setQueryData<PostOriginalData>(targetQueryKey, (prev) => {
 			if (!prev) {
 				return prev;
 			}
@@ -125,165 +139,199 @@ const Interactions = ({
 			return produce(prev, updater);
 		});
 	};
-	const runInteraction = async ({
-		setLoading,
-		script,
-		onSuccess,
-	}: {
-		setLoading: (value: boolean) => void;
-		script: string;
-		onSuccess: () => void;
-	}) => {
-		if (userId == null) {
+
+	const handleUpvote = async () => {
+		const commentId = data.commentId;
+
+		if (
+			userId == null ||
+			commentId == null ||
+			data.interactions.isUpvoted ||
+			isUpvotedPending
+		) {
 			return;
 		}
 
-		setLoading(true);
+		const targetQueryKey = postOriginalQueryKey;
+		const targetPostId = postId;
+
+		updatePostOriginalQuery(targetQueryKey, (draftState) => {
+			if (draftState.interactions.isUpvoted) {
+				return;
+			}
+
+			draftState.interactions.isUpvoted = true;
+			draftState.interactions.upvoteCount += 1;
+		});
+		setPendingUpvotePostId(targetPostId);
+
 		try {
-			await webServiceContext.run(script);
-			onSuccess();
+			await webServiceContext.run(
+				createUpvoteScript({ commentId, action: "add" }),
+			);
 		} catch {
-			ToastAndroid.show(t("post.interaction.failed"), ToastAndroid.SHORT);
+			updatePostOriginalQuery(targetQueryKey, (draftState) => {
+				if (!draftState.interactions.isUpvoted) {
+					return;
+				}
+
+				draftState.interactions.isUpvoted = false;
+				draftState.interactions.upvoteCount = Math.max(
+					0,
+					draftState.interactions.upvoteCount - 1,
+				);
+			});
+			toast.error(t("post.interaction.failed"));
 		} finally {
-			setLoading(false);
+			setPendingUpvotePostId((prev) => (prev === targetPostId ? null : prev));
+		}
+	};
+
+	const handleAppreciate = async () => {
+		const commentId = data.commentId;
+
+		if (
+			userId == null ||
+			commentId == null ||
+			data.interactions.isAppreciated ||
+			isAppreciatedPending
+		) {
+			return;
+		}
+
+		const targetQueryKey = postOriginalQueryKey;
+		const targetPostId = postId;
+
+		updatePostOriginalQuery(targetQueryKey, (draftState) => {
+			if (draftState.interactions.isAppreciated) {
+				return;
+			}
+
+			draftState.interactions.isAppreciated = true;
+			draftState.interactions.appreciationCount += 1;
+		});
+		setPendingAppreciatePostId(targetPostId);
+
+		try {
+			await webServiceContext.run(
+				createAppreciatScript({ commentId, action: "add" }),
+			);
+		} catch {
+			updatePostOriginalQuery(targetQueryKey, (draftState) => {
+				if (!draftState.interactions.isAppreciated) {
+					return;
+				}
+
+				draftState.interactions.isAppreciated = false;
+				draftState.interactions.appreciationCount = Math.max(
+					0,
+					draftState.interactions.appreciationCount - 1,
+				);
+			});
+			toast.error(t("post.interaction.failed"));
+		} finally {
+			setPendingAppreciatePostId((prev) =>
+				prev === targetPostId ? null : prev,
+			);
+		}
+	};
+
+	const handleFavorite = async () => {
+		if (userId == null || isFavoritedPending) {
+			return;
+		}
+
+		const targetQueryKey = postOriginalQueryKey;
+		const targetPostId = postId;
+		const nextFavorited = !data.interactions.isFavorited;
+
+		updatePostOriginalQuery(targetQueryKey, (draftState) => {
+			if (draftState.interactions.isFavorited === nextFavorited) {
+				return;
+			}
+
+			draftState.interactions.isFavorited = nextFavorited;
+			draftState.interactions.favoriteCount = Math.max(
+				0,
+				draftState.interactions.favoriteCount + (nextFavorited ? 1 : -1),
+			);
+		});
+		setPendingFavoritePostId(targetPostId);
+
+		try {
+			await webServiceContext.run(
+				createCollectionScript({
+					postId: targetPostId,
+					action: nextFavorited ? "add" : "remove",
+				}),
+			);
+		} catch {
+			updatePostOriginalQuery(targetQueryKey, (draftState) => {
+				if (draftState.interactions.isFavorited !== nextFavorited) {
+					return;
+				}
+
+				draftState.interactions.isFavorited = !nextFavorited;
+				draftState.interactions.favoriteCount = Math.max(
+					0,
+					draftState.interactions.favoriteCount + (nextFavorited ? -1 : 1),
+				);
+			});
+			toast.error(t("post.interaction.failed"));
+		} finally {
+			setPendingFavoritePostId((prev) => (prev === targetPostId ? null : prev));
 		}
 	};
 
 	return (
-		<View className="flex-row gap-2 px-4">
-			{[
-				{
-					icon: data.interactions.isUpvoted
-						? ("thumb-up" as const)
-						: ("thumb-up-outline" as const),
-					label: data.interactions.upvoteCount,
-					onPress: async () => {
-						const commentId = data.commentId;
-
-						if (
-							userId == null ||
-							commentId == null ||
-							data.interactions.isUpvoted
-						) {
-							return;
-						}
-
-						await runInteraction({
-							setLoading: setIsUpvotedLoading,
-							script: createUpvoteScript({ commentId, action: "add" }),
-							onSuccess: () => {
-								updatePostOriginalQuery((draftState) => {
-									if (draftState.interactions.isUpvoted) {
-										return;
-									}
-
-									draftState.interactions.isUpvoted = true;
-									draftState.interactions.upvoteCount += 1;
-								});
-							},
-						});
-					},
-					disabled:
-						userId == null ||
-						isUpvotedLoading ||
-						data.interactions.isUpvoted ||
-						data.commentId == null,
-				},
-				// {
-				// 	icon: data.interactions.isDownvoted
-				// 		? ("thumb-down" as const)
-				// 		: ("thumb-down-outline" as const),
-				// 	label: data.interactions.downvoteCount,
-				// },
-				{
-					icon: data.interactions.isAppreciated
-						? ("food-drumstick" as const)
-						: ("food-drumstick-outline" as const),
-					label: data.interactions.appreciationCount,
-					onPress: async () => {
-						const commentId = data.commentId;
-
-						if (
-							userId == null ||
-							commentId == null ||
-							data.interactions.isAppreciated
-						) {
-							return;
-						}
-
-						await runInteraction({
-							setLoading: setIsAppreciatedLoading,
-							script: createAppreciatScript({ commentId, action: "add" }),
-							onSuccess: () => {
-								updatePostOriginalQuery((draftState) => {
-									if (draftState.interactions.isAppreciated) {
-										return;
-									}
-
-									draftState.interactions.isAppreciated = true;
-									draftState.interactions.appreciationCount += 1;
-								});
-							},
-						});
-					},
-					disabled:
-						userId == null ||
-						isAppreciatedLoading ||
-						data.interactions.isAppreciated ||
-						data.commentId == null,
-				},
-				{
-					icon: data.interactions.isFavorited
-						? ("heart" as const)
-						: ("heart-outline" as const),
-					label: data.interactions.favoriteCount,
-					onPress: async () => {
-						if (userId == null) {
-							return;
-						}
-
-						await runInteraction({
-							setLoading: setIsFavoritedLoading,
-							script: createCollectionScript({
-								postId,
-								action: data.interactions.isFavorited ? "remove" : "add",
-							}),
-							onSuccess: () => {
-								updatePostOriginalQuery((draftState) => {
-									draftState.interactions.isFavorited =
-										!draftState.interactions.isFavorited;
-									draftState.interactions.favoriteCount = Math.max(
-										0,
-										draftState.interactions.favoriteCount +
-											(draftState.interactions.isFavorited ? 1 : -1),
-									);
-								});
-							},
-						});
-					},
-					disabled: userId == null || isFavoritedLoading,
-				},
-			].map((x) => {
-				return (
-					<Pressable
-						key={x.icon}
-						className="min-h-12 flex-1 items-center justify-center rounded-full"
-						onPress={x.onPress}
-						disabled={x.disabled}
-					>
-						<View className="flex-row items-center gap-2">
-							<MaterialDesignIcons
-								name={x.icon}
-								size={20}
-								className="text-secondary-foreground dark:text-muted-foreground"
-							/>
-							<Text className="text-secondary-foreground dark:text-muted-foreground">
-								{x.label}
-							</Text>
-						</View>
-					</Pressable>
-				);
-			})}
+		<View className="flex-row items-center gap-2.5 px-4 pt-1">
+			<InteractionButton
+				resetKey={postId}
+				icon={data.interactions.isUpvoted ? "thumb-up" : "thumb-up-outline"}
+				count={data.interactions.upvoteCount}
+				active={data.interactions.isUpvoted}
+				pending={isUpvotedPending}
+				tone="primary"
+				interactive={userId != null && data.commentId != null}
+				size="md"
+				fullWidth
+				onPress={() => {
+					void handleUpvote();
+				}}
+			/>
+			<InteractionButton
+				resetKey={postId}
+				icon={
+					data.interactions.isAppreciated
+						? "food-drumstick"
+						: "food-drumstick-outline"
+				}
+				count={data.interactions.appreciationCount}
+				active={data.interactions.isAppreciated}
+				pending={isAppreciatedPending}
+				tone="amber"
+				interactive={userId != null && data.commentId != null}
+				size="md"
+				fullWidth
+				onPress={() => {
+					void handleAppreciate();
+				}}
+			/>
+			<InteractionButton
+				resetKey={postId}
+				icon={data.interactions.isFavorited ? "bookmark" : "bookmark-outline"}
+				count={data.interactions.favoriteCount}
+				active={data.interactions.isFavorited}
+				pending={isFavoritedPending}
+				tone="primary"
+				interactive={userId != null}
+				toggleable
+				size="md"
+				fullWidth
+				onPress={() => {
+					void handleFavorite();
+				}}
+			/>
 		</View>
 	);
 };

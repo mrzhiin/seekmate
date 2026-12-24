@@ -5,6 +5,7 @@ import { convertFromMarkdownToState } from "@/lib/renderer/utils";
 export const ContentView = memo(
 	({
 		markdown,
+		size,
 		textClassName,
 	}: {
 		markdown: string;
@@ -15,6 +16,10 @@ export const ContentView = memo(
 			return convertFromMarkdownToState(markdown);
 		}, [markdown]);
 
-		return state && <Renderer state={state} textClassName={textClassName} />;
+		return (
+			state && (
+				<Renderer state={state} size={size} textClassName={textClassName} />
+			)
+		);
 	},
 );

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
 import { Image as UIImage } from "@/components/ui/image";
-import { ToastAndroid } from "@/lib/toast";
+import { toast } from "@/lib/toast";
 import { Item } from "./Item";
 
 export const ClearImageCache = () => {
@@ -29,22 +29,13 @@ export const ClearImageCache = () => {
 					(result) => result.status === "fulfilled" && result.value === true,
 				)
 			) {
-				ToastAndroid.show(
-					t("settings.clearImageCache.success"),
-					ToastAndroid.SHORT,
-				);
+				toast.success(t("settings.clearImageCache.success"));
 				return;
 			} else {
-				ToastAndroid.show(
-					t("settings.clearImageCache.partial"),
-					ToastAndroid.SHORT,
-				);
+				toast.warning(t("settings.clearImageCache.partial"));
 			}
 		} catch {
-			ToastAndroid.show(
-				t("settings.clearImageCache.failed"),
-				ToastAndroid.SHORT,
-			);
+			toast.error(t("settings.clearImageCache.failed"));
 		} finally {
 			setIsClearing(false);
 		}

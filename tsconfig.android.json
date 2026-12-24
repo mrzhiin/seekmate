@@ -1,0 +1,15 @@
+{
+	"extends": "./tsconfig.base.json",
+	"compilerOptions": {
+		"moduleSuffixes": [".android", ""]
+	},
+	"exclude": [
+		"node_modules",
+		"android",
+		"ios",
+		"babel.config.js",
+		"metro.config.js",
+		"jest.config.js",
+		"**/*.ios.*"
+	]
+}

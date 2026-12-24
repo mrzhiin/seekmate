@@ -76,7 +76,7 @@ export async function refreshPostCommentsTail(
 		.getQueryData<PostCommentsData>(queryKey)
 		?.pages.at(-1);
 	const nextPage = await requestPage(pageNumber + 1);
-	
+
 	client.setQueryData<PostCommentsData>(queryKey, (prev) => {
 		if (
 			!prev ||

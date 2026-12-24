@@ -30,7 +30,7 @@ export const ListFooter = ({
 			</SafeAreaView>
 		);
 	}
-	
+
 	if (isFetchingNextPage) {
 		return (
 			<SafeAreaView edges={{ bottom: true }}>

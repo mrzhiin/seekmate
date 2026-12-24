@@ -5,6 +5,10 @@
 		"cancel": "Cancel",
 		"retry": "Retry"
 	},
+	"imagePreview": {
+		"open": "Preview image",
+		"close": "Close preview"
+	},
 	"auth": {
 		"title": "Log in",
 		"signingIn": "Logging",

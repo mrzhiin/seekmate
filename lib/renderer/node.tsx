@@ -1,5 +1,6 @@
 import type { SerializedLexicalNode } from "lexical";
 import { useMemo } from "react";
+import { groupConsecutiveTextNodes } from "./layout";
 import { CodeRenderer } from "./nodes/codeRenderer";
 import { HeadingRenderer } from "./nodes/headingRenderer";
 import { ImageRenderer } from "./nodes/imageRenderer";
@@ -14,7 +15,6 @@ import { TabsRenderer } from "./nodes/tabsRenderer";
 import { TextRenderer } from "./nodes/textRenderer";
 import { TextsRenderer } from "./nodes/textsRenderer";
 import {
-	type ExtractFromPredicate,
 	isCodeNode,
 	isHeadingNode,
 	isImageNode,
@@ -29,43 +29,9 @@ import {
 	isTextNode,
 } from "./types";
 
+export type { TextGroup } from "./layout";
 export { HeadingRenderer } from "./nodes/headingRenderer";
 export { TextsRenderer } from "./nodes/textsRenderer";
-
-export type TextGroup = (
-	| ExtractFromPredicate<isTextNode>
-	| ExtractFromPredicate<isLinkNode>
-	| ExtractFromPredicate<isLineBreakNode>
-)[];
-
-const groupConsecutiveTextNodes = (
-	children: SerializedLexicalNode[],
-): (SerializedLexicalNode | TextGroup)[] => {
-	const result: (SerializedLexicalNode | TextGroup)[] = [];
-	let textGroup: TextGroup = [];
-
-	for (let i = 0; i < children.length; i++) {
-		const child = children[i];
-		const isText =
-			isTextNode(child) || isLinkNode(child) || isLineBreakNode(child);
-
-		if (isText) {
-			textGroup.push(child);
-		} else {
-			if (textGroup.length > 0) {
-				result.push(textGroup);
-				textGroup = [];
-			}
-			result.push(child);
-		}
-	}
-
-	if (textGroup.length > 0) {
-		result.push(textGroup);
-	}
-
-	return result;
-};
 
 export const useRenderNodeChildren = (children: SerializedLexicalNode[]) => {
 	return useMemo(() => {
@@ -92,7 +58,7 @@ export const useRenderNodeChildren = (children: SerializedLexicalNode[]) => {
 
 export const NodeRenderer = ({ node }: { node: SerializedLexicalNode }) => {
 	if (isRootNode(node)) {
-		return <RootRenderer node={node} />;
+		return <RootRenderer nodes={node.children} />;
 	}
 	if (isParagraphNode(node)) {
 		return <ParagraphRenderer node={node} />;

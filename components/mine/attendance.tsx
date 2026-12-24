@@ -4,7 +4,7 @@ import { View } from "react-native";
 import { useMineRefreshContext } from "@/components/mine/mineView";
 import { Text } from "@/components/ui/text";
 import { useAttendanceQuery } from "@/hooks/services/useAttendanceQuery";
-import { ToastAndroid } from "@/lib/toast";
+import { toast } from "@/lib/toast";
 import { WebServiceContext } from "@/state/web";
 import { createAttendanceScript } from "@/state/web/scripts";
 import { CheckInType } from "@/store/appStore";
@@ -30,13 +30,13 @@ export const Attendance = () => {
 			?.then((message) => {
 				if (message?.success) {
 					refetch();
-					ToastAndroid.show(t("mine.attendance.success"), ToastAndroid.SHORT);
+					toast.success(t("mine.attendance.success"));
 				} else {
-					ToastAndroid.show(t("mine.attendance.failed"), ToastAndroid.SHORT);
+					toast.error(t("mine.attendance.failed"));
 				}
 			})
 			.catch((_) => {
-				ToastAndroid.show(t("mine.attendance.failed"), ToastAndroid.SHORT);
+				toast.error(t("mine.attendance.failed"));
 			})
 			.finally(() => {
 				setIsSubmitting(false);

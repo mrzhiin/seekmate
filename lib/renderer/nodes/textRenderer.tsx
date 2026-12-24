@@ -4,6 +4,7 @@ import { Text as RNText } from "react-native";
 import { twMerge } from "tailwind-merge";
 import { NodeContext } from "../context";
 import type { ExtractFromPredicate, isTextNode } from "../types";
+import { codeFont } from "./codeRenderer";
 import {
 	EMOJI_TOKEN_REGEXP,
 	EmojiText,
@@ -12,11 +13,14 @@ import {
 } from "./emojiText";
 
 const formatClassNameMap = new Map<TextFormatType | string, string>([
-	["code", "text-slate-300 bg-slate-600"],
+	["code", "text-[15px] bg-secondary text-accent-foreground"],
 	["bold", "font-bold"],
 	["underline", "underline"],
 	["italic", "italic"],
-	["highlight", "text-primary-foreground bg-primary"],
+	[
+		"highlight",
+		"text-amber-950 bg-amber-100 dark:text-amber-100 dark:bg-amber-900",
+	],
 	["strikethrough", "line-through"],
 	["subscript", "text-xs align-baseline"],
 	["superscript", "text-xs align-super"],
@@ -82,13 +86,21 @@ export const TextRenderer = memo(
 			return twMerge(classNames);
 		}, [node.format, nodeContext.textClassName]);
 
+		const isCode = (node.format & TEXT_TYPE_TO_FORMAT.code) !== 0;
 		const content = useMemo(
-			() => renderTextWithEmojiPlaceholders(node.text, styleClassName),
-			[node.text, styleClassName],
+			() =>
+				isCode
+					? node.text
+					: renderTextWithEmojiPlaceholders(node.text, styleClassName),
+			[isCode, node.text, styleClassName],
 		);
 
 		return (
-			<RNText className={styleClassName} selectable>
+			<RNText
+				className={styleClassName}
+				style={isCode ? codeFont : undefined}
+				selectable
+			>
 				{content}
 			</RNText>
 		);

@@ -1,3 +1,4 @@
+import IconKey from "@tabler/icons-react-native/IconKey";
 import { type ComponentRef, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { TextInput, View } from "react-native";
@@ -22,7 +23,7 @@ export const NodeImageApiKey = () => {
 	return (
 		<>
 			<Item
-				icon="key-outline"
+				icon={IconKey}
 				label={t("settings.nodeImageApiKey.label")}
 				subLabel={t(
 					apiKey

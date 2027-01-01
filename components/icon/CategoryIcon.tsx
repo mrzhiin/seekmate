@@ -1,36 +1,43 @@
-import MaterialDesignIcons, {
-	type MaterialDesignIconsIconName,
-} from "@react-native-vector-icons/material-design-icons";
+import type { Icon } from "@tabler/icons-react-native";
+import IconAd2 from "@tabler/icons-react-native/IconAd2";
+import IconBeach from "@tabler/icons-react-native/IconBeach";
+import IconBrandCodepen from "@tabler/icons-react-native/IconBrandCodepen";
+import IconCategory2 from "@tabler/icons-react-native/IconCategory2";
+import IconChartDonut2 from "@tabler/icons-react-native/IconChartDonut2";
+import IconCode from "@tabler/icons-react-native/IconCode";
+import IconCoffee from "@tabler/icons-react-native/IconCoffee";
+import IconPalette from "@tabler/icons-react-native/IconPalette";
+import IconPlanet from "@tabler/icons-react-native/IconPlanet";
+import IconReferenceImage from "@tabler/icons-react-native/IconReferenceImage";
+import IconRosetteDiscount from "@tabler/icons-react-native/IconRosetteDiscount";
+import IconSpy from "@tabler/icons-react-native/IconSpy";
+import IconUsersGroup from "@tabler/icons-react-native/IconUsersGroup";
+import IconWallet from "@tabler/icons-react-native/IconWallet";
 import { useResolveClassNames } from "uniwind";
 
-const CategorySlugMap = new Map<
-	string,
-	MaterialDesignIconsIconName | undefined
->([
-	["daily", "coffee"],
-	["tech", "code-greater-than-or-equal"],
-	["info", "orbit"],
-	["review", "chart-donut-variant"],
-	["trade", "wallet"],
-	["carpool", "account-group"],
-	["promotion", "sale"],
-	["life", "food"],
-	["dev", "alpha-d-box"],
-	["photo-share", "image-filter-vintage"],
-	["expose", "alert-octagram"],
-	["inside", "incognito-circle"],
-	["sandbox", "palette"],
+const CategorySlugIconMap = new Map<string, Icon | undefined>([
+	["daily", IconCoffee],
+	["tech", IconBrandCodepen],
+	["info", IconPlanet],
+	["review", IconChartDonut2],
+	["trade", IconWallet],
+	["carpool", IconUsersGroup],
+	["promotion", IconRosetteDiscount],
+	["life", IconBeach],
+	["dev", IconCode],
+	["photo-share", IconReferenceImage],
+	["expose", IconAd2],
+	["inside", IconSpy],
+	["sandbox", IconPalette],
 ]);
 
-export const getCategoryIconName = (
-	slug: string,
-): MaterialDesignIconsIconName | undefined => {
-	return CategorySlugMap.get(slug);
+export const getCategoryIcon = (slug: string) => {
+	return CategorySlugIconMap.get(slug) || IconCategory2;
 };
 
 export const CategoryIcons = ({
 	slug,
-	size,
+	size = 20,
 	color,
 	className = "text-foreground",
 }: {
@@ -39,10 +46,8 @@ export const CategoryIcons = ({
 	color?: string;
 	className?: string;
 }) => {
-	const _ = getCategoryIconName(slug) || "shape-plus";
+	const CSIcon = getCategoryIcon(slug);
 	const styles = useResolveClassNames(className);
 
-	return (
-		<MaterialDesignIcons name={_} size={size} color={color ?? styles.color} />
-	);
+	return <CSIcon size={size} color={color ?? styles.color} strokeWidth={1.7} />;
 };

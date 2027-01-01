@@ -1,33 +1,50 @@
 import { DarkTheme, DefaultTheme, type Theme } from "@react-navigation/native";
 import { useMemo } from "react";
 import { useUniwind } from "uniwind";
-import { useCSSVariableString } from "./useStyle";
+import { useCSSColor } from "./useCSSColor";
 
 export const useNavigationTheme = () => {
 	const { theme } = useUniwind();
+	const isDark = theme === "dark";
 
-	const primaryColor = useCSSVariableString("--color-primary");
-	const backgroundColor = useCSSVariableString("--color-background");
-	const foregroundColor = useCSSVariableString("--color-foreground");
-	const borderColor = useCSSVariableString("--color-border");
+	const [
+		primaryColor,
+		backgroundColor,
+		_cardColor,
+		foregroundColor,
+		borderColor,
+		destructiveColor,
+	] = useCSSColor([
+		"--primary",
+		"--background",
+		"--card",
+		"--foreground",
+		"--border",
+		"--destructive",
+	]);
 
-	const navigationTheme = useMemo((): Theme => {
-		const isDark = theme === "dark";
-		const _t = isDark ? DarkTheme : DefaultTheme;
+	const navigationTheme = useMemo<Theme>(() => {
+		const baseTheme = isDark ? DarkTheme : DefaultTheme;
 
 		return {
-			dark: isDark,
+			...baseTheme,
 			colors: {
-				primary: primaryColor || _t.colors.primary,
-				background: backgroundColor || _t.colors.background,
-				card: backgroundColor || _t.colors.card,
-				text: foregroundColor || _t.colors.text,
-				border: borderColor || _t.colors.border,
-				notification: _t.colors.notification,
+				primary: primaryColor ?? baseTheme.colors.primary,
+				background: backgroundColor ?? baseTheme.colors.background,
+				card: backgroundColor ?? baseTheme.colors.background,
+				text: foregroundColor ?? baseTheme.colors.text,
+				border: borderColor ?? baseTheme.colors.border,
+				notification: destructiveColor ?? baseTheme.colors.notification,
 			},
-			fonts: _t.fonts,
 		};
-	}, [primaryColor, backgroundColor, foregroundColor, borderColor, theme]);
+	}, [
+		isDark,
+		primaryColor,
+		backgroundColor,
+		foregroundColor,
+		borderColor,
+		destructiveColor,
+	]);
 
 	return navigationTheme;
 };

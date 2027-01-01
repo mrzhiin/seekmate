@@ -1,5 +1,6 @@
+import IconExternalLink from "@tabler/icons-react-native/IconExternalLink";
 import { Linking } from "react-native";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
+import { Icon } from "@/components/ui/icon";
 import { Item, type ItemProps } from "./Item";
 
 export const Link = ({
@@ -16,8 +17,8 @@ export const Link = ({
 			label={label}
 			subLabel={subLabel}
 			right={
-				<MaterialDesignIcons
-					name="open-in-new"
+				<Icon
+					as={IconExternalLink}
 					size={24}
 					className="text-secondary-foreground"
 				/>

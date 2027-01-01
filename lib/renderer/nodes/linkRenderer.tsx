@@ -1,7 +1,7 @@
+import { cn } from "cnfast";
 import * as Linking from "expo-linking";
 import { memo, useCallback, useContext, useMemo } from "react";
 import { Text as RNText } from "react-native";
-import { twMerge } from "tailwind-merge";
 import * as v from "valibot";
 import { config } from "../../config";
 import { NodeContext } from "../context";
@@ -14,7 +14,7 @@ export const LinkRenderer = memo(
 		const value = useMemo(
 			() => ({
 				...nodeContext,
-				textClassName: twMerge(
+				textClassName: cn(
 					nodeContext.textClassName,
 					"text-primary dark:text-blue-400 underline",
 				),

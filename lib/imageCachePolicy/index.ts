@@ -21,6 +21,8 @@ export const selectImageCacheEvictions = <T extends ImageCacheEntry>(
 	const retained = entries.filter((entry) => !expiredSet.has(entry));
 	let size = retained.reduce((total, entry) => total + entry.size, 0);
 
+	if (size <= IMAGE_CACHE_MAX_SIZE) return expired;
+
 	// shortcut: The size budget permits one minute of decoding grace; use a reserved-byte quota if a hard cap is needed.
 	for (const entry of retained.sort(
 		(a, b) => a.modificationTime - b.modificationTime,

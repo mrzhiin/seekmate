@@ -1,4 +1,5 @@
 import { useNavigation } from "@react-navigation/native";
+import IconMeat from "@tabler/icons-react-native/IconMeat";
 import {
 	createContext,
 	type Ref,
@@ -17,7 +18,7 @@ import { Notification } from "@/components/mine/notification";
 import { Rank } from "@/components/mine/rank";
 import { RecentViewedPosts } from "@/components/mine/recentViewedPosts";
 import { Pressable } from "@/components/pressable";
-import { MaterialDesignIcons } from "@/components/ui/materialDesignIcons";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useUserSuspenseQuery } from "@/hooks/services/useUserQuery";
 import { config } from "@/lib/config";
@@ -106,11 +107,7 @@ export const MineView = ({
 						{data.name}
 					</Text>
 					<View className="flex-row items-center gap-2 rounded-full bg-muted px-3 py-1">
-						<MaterialDesignIcons
-							name="food-drumstick"
-							size={14}
-							className="text-muted-foreground"
-						/>
+						<Icon as={IconMeat} size={14} className="text-muted-foreground" />
 						<Text className="text-sm text-muted-foreground">
 							{data.coinCount}
 						</Text>

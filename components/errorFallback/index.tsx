@@ -1,6 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { Pressable } from "../pressable";
+import { Pressable } from "../ui/pressable";
 import { Text } from "../ui/text";
 
 export const ErrorFallback = ({ onReset }: { onReset?: () => void }) => {
@@ -17,9 +17,9 @@ export const ErrorFallback = ({ onReset }: { onReset?: () => void }) => {
 				<Pressable
 					onPress={onReset}
 					accessibilityRole="button"
-					className="rounded-full px-4 py-1 min-h-12 justify-center border-border border bg-muted"
+					className="rounded-full px-4.5 py-1.5 justify-center bg-muted border border-border"
 				>
-					<Text className="text-muted-foreground text-base">
+					<Text className="text-muted-foreground">
 						{t("errorFallback.retry")}
 					</Text>
 				</Pressable>

@@ -143,6 +143,9 @@
 			"reply": "回复"
 		},
 		"inputBar": {
+			"write": "写评论…",
+			"hideKeyboard": "收起键盘",
+			"send": "发送评论",
 			"placeholder": "鼓励友善发言，禁止人身攻击",
 			"timeout": "评论发送超时，结果未知，请刷新确认后再决定是否重试",
 			"success": "评论回复成功！",

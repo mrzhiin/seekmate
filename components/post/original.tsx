@@ -284,42 +284,36 @@ const Interactions = ({
 	};
 
 	return (
-		<View className="flex-row items-center gap-2.5 px-4 pt-1">
+		<View className="flex-row items-center gap-5 px-4 pt-1">
 			<InteractionButton
 				resetKey={postId}
-				icon={data.interactions.isUpvoted ? "thumb-up" : "thumb-up-outline"}
+				icon="upvote"
 				count={data.interactions.upvoteCount}
 				active={data.interactions.isUpvoted}
 				pending={isUpvotedPending}
 				tone="primary"
 				interactive={userId != null && data.commentId != null}
 				size="md"
-				fullWidth
 				onPress={() => {
 					void handleUpvote();
 				}}
 			/>
 			<InteractionButton
 				resetKey={postId}
-				icon={
-					data.interactions.isAppreciated
-						? "food-drumstick"
-						: "food-drumstick-outline"
-				}
+				icon="appreciate"
 				count={data.interactions.appreciationCount}
 				active={data.interactions.isAppreciated}
 				pending={isAppreciatedPending}
 				tone="amber"
 				interactive={userId != null && data.commentId != null}
 				size="md"
-				fullWidth
 				onPress={() => {
 					void handleAppreciate();
 				}}
 			/>
 			<InteractionButton
 				resetKey={postId}
-				icon={data.interactions.isFavorited ? "bookmark" : "bookmark-outline"}
+				icon="favorite"
 				count={data.interactions.favoriteCount}
 				active={data.interactions.isFavorited}
 				pending={isFavoritedPending}
@@ -327,7 +321,6 @@ const Interactions = ({
 				interactive={userId != null}
 				toggleable
 				size="md"
-				fullWidth
 				onPress={() => {
 					void handleFavorite();
 				}}

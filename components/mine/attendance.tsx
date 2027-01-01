@@ -1,7 +1,11 @@
+import IconAlertCircle from "@tabler/icons-react-native/IconAlertCircle";
+import IconCircleCheck from "@tabler/icons-react-native/IconCircleCheck";
+import IconClock from "@tabler/icons-react-native/IconClock";
 import { useContext, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useMineRefreshContext } from "@/components/mine/mineView";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useAttendanceQuery } from "@/hooks/services/useAttendanceQuery";
 import { toast } from "@/lib/toast";
@@ -9,7 +13,6 @@ import { WebServiceContext } from "@/state/web";
 import { createAttendanceScript } from "@/state/web/scripts";
 import { CheckInType } from "@/store/appStore";
 import { Pressable } from "../pressable";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 
 export const Attendance = () => {
 	const { registerRefresh, unregisterRefresh } = useMineRefreshContext();
@@ -67,11 +70,7 @@ export const Attendance = () => {
 								height: 24,
 							}}
 						>
-							<MaterialDesignIcons
-								size={24}
-								name="check-circle-outline"
-								className="text-green-500"
-							/>
+							<Icon size={24} as={IconCircleCheck} className="text-green-500" />
 						</View>
 						<Text className="text-base">
 							{t("mine.attendance.signedIn", { coins: signedInData.coins })}
@@ -85,9 +84,9 @@ export const Attendance = () => {
 								height: 24,
 							}}
 						>
-							<MaterialDesignIcons
+							<Icon
 								size={24}
-								name="progress-clock"
+								as={IconClock}
 								className="text-secondary-foreground"
 							/>
 						</View>
@@ -101,9 +100,9 @@ export const Attendance = () => {
 								height: 24,
 							}}
 						>
-							<MaterialDesignIcons
+							<Icon
 								size={24}
-								name="progress-clock"
+								as={IconClock}
 								className="text-secondary-foreground"
 							/>
 						</View>
@@ -117,9 +116,9 @@ export const Attendance = () => {
 								height: 24,
 							}}
 						>
-							<MaterialDesignIcons
+							<Icon
 								size={24}
-								name="alert-circle-outline"
+								as={IconAlertCircle}
 								className="text-secondary-foreground"
 							/>
 						</View>

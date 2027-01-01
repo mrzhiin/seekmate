@@ -1,12 +1,21 @@
+import type { Icon as TablerIcon } from "@tabler/icons-react-native";
+import IconArrowBackUp from "@tabler/icons-react-native/IconArrowBackUp";
+import IconArrowForwardUp from "@tabler/icons-react-native/IconArrowForwardUp";
+import IconBold from "@tabler/icons-react-native/IconBold";
+import IconH2 from "@tabler/icons-react-native/IconH2";
+import IconH3 from "@tabler/icons-react-native/IconH3";
+import IconItalic from "@tabler/icons-react-native/IconItalic";
+import IconList from "@tabler/icons-react-native/IconList";
+import IconPhoto from "@tabler/icons-react-native/IconPhoto";
+import IconPilcrow from "@tabler/icons-react-native/IconPilcrow";
 import { LinearGradient } from "expo-linear-gradient";
-import type { ComponentProps } from "react";
 import { useTranslation } from "react-i18next";
 import { StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Icon } from "@/components/ui/icon";
 import { useCSSVariableString } from "@/hooks/useStyle";
 import type { HeadingLevel } from "../editor";
 import { Pressable } from "../pressable";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 
 type EditToolBarProps = {
 	onUndoPress?: () => void;
@@ -24,7 +33,7 @@ const ToolbarButton = ({
 	label,
 	onPress,
 }: {
-	icon: ComponentProps<typeof MaterialDesignIcons>["name"];
+	icon: TablerIcon;
 	label: string;
 	onPress?: () => void;
 }) => (
@@ -35,7 +44,7 @@ const ToolbarButton = ({
 		hitSlop={4}
 		onPress={onPress}
 	>
-		<MaterialDesignIcons name={icon} size={20} className="text-primary" />
+		<Icon as={icon} size={20} className="text-primary" />
 	</Pressable>
 );
 
@@ -81,41 +90,41 @@ export const EditToolBar = ({
 					}}
 				>
 					<ToolbarButton
-						icon="format-header-2"
+						icon={IconH2}
 						label={t("post.editor.toolbar.heading2")}
 						onPress={() => {
 							onHeadingPress?.("h2");
 						}}
 					/>
 					<ToolbarButton
-						icon="format-header-3"
+						icon={IconH3}
 						label={t("post.editor.toolbar.heading3")}
 						onPress={() => {
 							onHeadingPress?.("h3");
 						}}
 					/>
 					<ToolbarButton
-						icon="format-paragraph"
+						icon={IconPilcrow}
 						label={t("post.editor.toolbar.paragraph")}
 						onPress={onParagraphPress}
 					/>
 					<ToolbarButton
-						icon="format-bold"
+						icon={IconBold}
 						label={t("post.editor.toolbar.bold")}
 						onPress={onBoldPress}
 					/>
 					<ToolbarButton
-						icon="format-italic"
+						icon={IconItalic}
 						label={t("post.editor.toolbar.italic")}
 						onPress={onItalicPress}
 					/>
 					<ToolbarButton
-						icon="format-list-bulleted"
+						icon={IconList}
 						label={t("post.editor.toolbar.bulletedList")}
 						onPress={onBulletedListPress}
 					/>
 					<ToolbarButton
-						icon="image-outline"
+						icon={IconPhoto}
 						label="Image"
 						onPress={onImagePress}
 					/>
@@ -134,12 +143,12 @@ export const EditToolBar = ({
 					}}
 				>
 					<ToolbarButton
-						icon="undo"
+						icon={IconArrowBackUp}
 						label={t("post.editor.toolbar.undo")}
 						onPress={onUndoPress}
 					/>
 					<ToolbarButton
-						icon="redo"
+						icon={IconArrowForwardUp}
 						label={t("post.editor.toolbar.redo")}
 						onPress={onRedoPress}
 					/>

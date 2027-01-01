@@ -1,3 +1,4 @@
+import IconLanguage from "@tabler/icons-react-native/IconLanguage";
 import { useTranslation } from "react-i18next";
 import { Alert, Linking } from "react-native";
 import { Item } from "./Item";
@@ -7,7 +8,7 @@ export const Locale = () => {
 
 	return (
 		<Item
-			icon="translate"
+			icon={IconLanguage}
 			label={t("settings.locale")}
 			subLabel={i18n.language.toLocaleUpperCase()}
 			onPress={async () => {

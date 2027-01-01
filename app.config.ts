@@ -29,15 +29,22 @@ const config = ({ config }: ConfigContext): ExpoConfig => {
 	});
 
 	const plugins: (StaticPlugin | ConfigPlugin | string)[] = [
-		["expo-image-picker", {}],
-		["expo-dev-client", {}],
 		[
 			"expo-build-properties",
 			{
 				android: {
+					cmakeVersion: "3.31.6",
 					buildArchs: abis,
 					enableMinifyInReleaseBuilds: releaseOptimizationEnabled,
 					enableShrinkResourcesInReleaseBuilds: releaseOptimizationEnabled,
+				},
+				ios: {
+					extraPods: [
+						{
+							name: "SDWebImage",
+							modular_headers: true,
+						},
+					],
 				},
 			},
 		],
@@ -47,7 +54,6 @@ const config = ({ config }: ConfigContext): ExpoConfig => {
 				value: "-Xmx4g -XX:MaxMetaspaceSize=1g -Dfile.encoding=UTF-8",
 			},
 		],
-		["expo-image", {}],
 		[
 			"expo-splash-screen",
 			{

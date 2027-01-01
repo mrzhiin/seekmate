@@ -1,12 +1,14 @@
 import { batch, type Observable } from "@legendapp/state";
 import { observer, useValue } from "@legendapp/state/react";
+import IconMessageCircle from "@tabler/icons-react-native/IconMessageCircle";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime.js";
 import { useContext, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { useStore } from "zustand";
-import { Pressable } from "@/components/pressable";
+import { Icon } from "@/components/ui/icon";
+import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import type { Comment as CommentType } from "@/lib/parser";
 import { toast } from "@/lib/toast";
@@ -14,7 +16,6 @@ import { WebServiceContext } from "@/state/web";
 import { createAppreciatScript, createUpvoteScript } from "@/state/web/scripts";
 import { userStore } from "@/store/userStore";
 import { Avatar } from "../avatar";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 import { ContentView } from "./contentView";
 import { InteractionButton } from "./interactionButton";
 
@@ -198,7 +199,7 @@ export const Comment = observer(
 							)}
 						</View>
 						<Text
-							className="text-xs leading-[18px] font-normal text-muted-foreground"
+							className="text-xs leading-4.5 font-normal text-muted-foreground"
 							numberOfLines={1}
 						>
 							{dateDisplay} {timeDisplay} · {relativeDisplay}
@@ -215,10 +216,10 @@ export const Comment = observer(
 				</View>
 				<ContentView markdown={contentMarkdown} />
 				<View className="mt-0.5 flex-row items-center justify-between gap-2">
-					<View className="flex-row items-center gap-2">
+					<View className="flex-row items-center gap-5">
 						<InteractionButton
 							resetKey={commentId}
-							icon={isUpvoted ? "thumb-up" : "thumb-up-outline"}
+							icon="upvote"
 							count={upvoteCount}
 							active={isUpvoted}
 							pending={isUpvotedPending}
@@ -230,7 +231,7 @@ export const Comment = observer(
 						/>
 						<InteractionButton
 							resetKey={commentId}
-							icon={isAppreciated ? "food-drumstick" : "food-drumstick-outline"}
+							icon="appreciate"
 							count={appreciationCount}
 							active={isAppreciated}
 							pending={isAppreciatedPending}
@@ -242,26 +243,22 @@ export const Comment = observer(
 						/>
 					</View>
 					{userId ? (
-						<View className="overflow-hidden rounded-full bg-secondary">
-							<Pressable
-								accessibilityRole="button"
-								accessibilityLabel={t("post.actions.reply")}
-								hitSlop={6}
-								className="h-8 flex-row items-center gap-1.5 px-3"
-								onPress={() => {
-									props.onReply?.();
-								}}
-							>
-								<MaterialDesignIcons
-									name="chat-outline"
-									size={15}
-									className="text-secondary-foreground dark:text-muted-foreground"
-								/>
-								<Text className="text-xs leading-4 font-medium text-secondary-foreground dark:text-muted-foreground">
-									{t("post.actions.reply")}
-								</Text>
-							</Pressable>
-						</View>
+						<Pressable
+							accessibilityRole="button"
+							accessibilityLabel={t("post.actions.reply")}
+							hitSlop={6}
+							className="h-9 flex-row items-center gap-1.5"
+							onPress={() => {
+								props.onReply?.();
+							}}
+							rippleBorderless
+						>
+							<Icon
+								as={IconMessageCircle}
+								size={20}
+								className="text-muted-foreground"
+							/>
+						</Pressable>
 					) : null}
 				</View>
 			</View>

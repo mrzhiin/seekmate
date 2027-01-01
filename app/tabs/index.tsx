@@ -1,34 +1,25 @@
-import MaterialDesignIcons from "@react-native-vector-icons/material-design-icons";
-import { createNativeBottomTabNavigator } from "@react-navigation/bottom-tabs/unstable";
-import { useNavigation } from "@react-navigation/native";
-import { useEffect } from "react";
+import { createBottomTabNavigator } from "@react-navigation/bottom-tabs";
 import { useTranslation } from "react-i18next";
+import { Platform } from "react-native";
 import { ScreenName } from "@/stack/screenName";
 import ScreenCategories from "./categories";
 import ScreenHome from "./home";
 import ScreenMine from "./mine";
 
-const [HomeIconSource, CategoriesIconSource, MineIconSource] = [
-	MaterialDesignIcons.getImageSourceSync("post-outline", 48),
-	MaterialDesignIcons.getImageSourceSync("shape-outline", 48),
-	MaterialDesignIcons.getImageSourceSync("account-circle-outline", 48),
-];
+export type TabParams = {
+	[ScreenName.Home]: undefined;
+	[ScreenName.Categories]: undefined;
+	[ScreenName.Mine]: undefined;
+};
 
-const Tab = createNativeBottomTabNavigator();
+export const RootTabs = createBottomTabNavigator<TabParams>();
 
 const Screen = () => {
-	const navigation = useNavigation();
 	const { t } = useTranslation();
 
-	useEffect(() => {
-		navigation.setOptions({
-			headerShown: false,
-		});
-	}, [navigation]);
-
 	return (
-		<Tab.Navigator>
-			<Tab.Screen
+		<RootTabs.Navigator>
+			<RootTabs.Screen
 				name={ScreenName.Home}
 				component={ScreenHome}
 				options={{
@@ -36,47 +27,53 @@ const Screen = () => {
 					tabBarRepeatedPressBehavior: {
 						scrollToTop: false,
 					},
-					tabBarIcon: () => {
-						return {
-							type: "image",
-							source: {
-								uri: HomeIconSource?.uri,
-							},
-						};
-					},
+					tabBarIcon: Platform.select({
+						ios: {
+							type: "sfSymbol",
+							name: "house",
+						},
+						android: {
+							type: "materialSymbol",
+							name: "home",
+						},
+					}),
 				}}
 			/>
-			<Tab.Screen
+			<RootTabs.Screen
 				name={ScreenName.Categories}
 				component={ScreenCategories}
 				options={{
 					tabBarLabel: t("tabs.categories.tab"),
-					tabBarIcon: () => {
-						return {
-							type: "image",
-							source: {
-								uri: CategoriesIconSource?.uri,
-							},
-						};
-					},
+					tabBarIcon: Platform.select({
+						ios: {
+							type: "sfSymbol",
+							name: "circle.grid.2x2",
+						},
+						android: {
+							type: "materialSymbol",
+							name: "view_cozy",
+						},
+					}),
 				}}
 			/>
-			<Tab.Screen
+			<RootTabs.Screen
 				name={ScreenName.Mine}
 				component={ScreenMine}
 				options={{
 					tabBarLabel: t("tabs.mine.tab"),
-					tabBarIcon: () => {
-						return {
-							type: "image",
-							source: {
-								uri: MineIconSource?.uri,
-							},
-						};
-					},
+					tabBarIcon: Platform.select({
+						ios: {
+							type: "sfSymbol",
+							name: "person",
+						},
+						android: {
+							type: "materialSymbol",
+							name: "person",
+						},
+					}),
 				}}
 			/>
-		</Tab.Navigator>
+		</RootTabs.Navigator>
 	);
 };
 

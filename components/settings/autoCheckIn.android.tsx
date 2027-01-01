@@ -1,4 +1,5 @@
 import { Host, Switch } from "@expo/ui/jetpack-compose";
+import IconCalendarCheck from "@tabler/icons-react-native/IconCalendarCheck";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
 import { appStore } from "@/store/appStore";
@@ -15,7 +16,7 @@ export const AuthCheckIn = () => {
 
 	return (
 		<Item
-			icon="calendar-check-outline"
+			icon={IconCalendarCheck}
 			label={t("settings.autoCheckIn.label")}
 			subLabel={t("settings.autoCheckIn.description")}
 			right={

@@ -10,7 +10,7 @@ import {
 } from "react-native-safe-area-context";
 import { Sentry } from "@/lib/sentry";
 import { Toaster } from "@/lib/toast";
-import { RootStack } from "@/stack/rootStack";
+import { RootStackComponent } from "@/stack/rootStack";
 import { CategoriesProvider } from "@/state/categories";
 import { LocalizationProvider } from "@/state/localization";
 import { NavigationProvider } from "@/state/navigation";
@@ -21,7 +21,7 @@ import { WebServiceProvider } from "@/state/web";
 
 export const App = Sentry.wrap(() => {
 	return (
-		<GestureHandlerRootView>
+		<GestureHandlerRootView style={{ flex: 1 }}>
 			<SafeAreaProvider initialMetrics={initialWindowMetrics}>
 				<DropProvider>
 					<KeyboardProvider>
@@ -39,8 +39,9 @@ export const App = Sentry.wrap(() => {
 													}}
 												/>
 												<NavigationProvider>
-													<RootStack />
+													<RootStackComponent />
 												</NavigationProvider>
+												<Toaster />
 											</WebServiceProvider>
 										</QueryProvider>
 									</SessionProvider>
@@ -49,7 +50,6 @@ export const App = Sentry.wrap(() => {
 						</ReanimatedTrueSheetProvider>
 					</KeyboardProvider>
 				</DropProvider>
-				<Toaster duration={2000} />
 			</SafeAreaProvider>
 		</GestureHandlerRootView>
 	);

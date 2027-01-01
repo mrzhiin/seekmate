@@ -1,6 +1,9 @@
 import { useNavigation } from "@react-navigation/native";
+import IconBrandGithub from "@tabler/icons-react-native/IconBrandGithub";
+import IconInfoCircle from "@tabler/icons-react-native/IconInfoCircle";
+import IconWorld from "@tabler/icons-react-native/IconWorld";
 import * as Application from "expo-application";
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -15,15 +18,16 @@ import { Locale } from "@/components/settings/locale";
 import { NodeImageApiKey } from "@/components/settings/nodeImageApiKey";
 import { User } from "@/components/settings/user";
 import { config } from "@/lib/config";
+import { ScreenName } from "@/stack/screenName";
 import { userStore } from "@/store/userStore";
 
 const Screen = () => {
-	const navigation = useNavigation();
+	const navigation = useNavigation(ScreenName.Settings);
 	const { t } = useTranslation();
 	const userId = useStore(userStore, (state) => state.id);
 	const insets = useSafeAreaInsets();
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		navigation.setOptions({
 			title: t("settings.title"),
 		});
@@ -53,20 +57,20 @@ const Screen = () => {
 					<Label text={t("settings.about")} />
 					<View className="overflow-hidden rounded-2xl bg-secondary">
 						<Item
-							icon="information-outline"
+							icon={IconInfoCircle}
 							label={t("settings.version")}
 							subLabel={Application.nativeApplicationVersion || "-"}
 						/>
 						{config.githubUrl && (
 							<Link
-								icon="github"
+								icon={IconBrandGithub}
 								uri={config.githubUrl}
 								label={t("settings.github")}
 								subLabel={t("settings.githubSubtitle")}
 							/>
 						)}
 						<Link
-							icon="web"
+							icon={IconWorld}
 							uri={config.siteUrl}
 							label="NodeSeek"
 							subLabel={t("settings.siteSubtitle")}

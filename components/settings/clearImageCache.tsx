@@ -1,3 +1,4 @@
+import IconPhoto from "@tabler/icons-react-native/IconPhoto";
 import { Image } from "expo-image";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
@@ -65,7 +66,7 @@ export const ClearImageCache = () => {
 
 	return (
 		<Item
-			icon="image-outline"
+			icon={IconPhoto}
 			label={t("settings.clearImageCache.label")}
 			subLabel={t("settings.clearImageCache.description")}
 			onPress={handlePressClearImageCache}

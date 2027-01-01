@@ -1,27 +1,30 @@
 import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
+import IconHistory from "@tabler/icons-react-native/IconHistory";
+import IconInfoCircle from "@tabler/icons-react-native/IconInfoCircle";
+import IconListSearch from "@tabler/icons-react-native/IconListSearch";
+import { cn } from "cnfast";
 import {
 	type ComponentRef,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useRef,
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, type TextInput, View } from "react-native";
 import { useMMKVObject } from "react-native-mmkv";
-import { twMerge } from "tailwind-merge";
 import { PostListView } from "@/components/post/postList";
 import { Pressable } from "@/components/pressable";
-import { MaterialDesignIcons } from "@/components/ui/materialDesignIcons";
+import { Icon } from "@/components/ui/icon";
 import { SearchBar } from "@/components/ui/searchBar";
 import { Text } from "@/components/ui/text";
 import { useSearchInfinitePostsQuery } from "@/hooks/services/useInfinitePostsQuery";
 import { StorageKey } from "@/lib/storage";
-import type { ScreenParams } from "@/stack/screenParams";
+import { ScreenName } from "@/stack/screenName";
 
 const Screen = () => {
-	const navigation = useNavigation<NativeStackNavigationProp<ScreenParams>>();
+	const navigation = useNavigation(ScreenName.Search);
 	const { t } = useTranslation();
 	const searchBarRef = useRef<ComponentRef<typeof TextInput>>(null);
 	const [keyword, setKeyword] = useState("");
@@ -46,7 +49,7 @@ const Screen = () => {
 		[setKeywords],
 	);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerTitle: () => {
 				return (
@@ -79,8 +82,8 @@ const Screen = () => {
 					<View className="flex-row items-center justify-between px-4">
 						<Text className="text-sm font-semibold">{t("search.recent")}</Text>
 						<View className="flex-row items-center gap-1">
-							<MaterialDesignIcons
-								name="information-outline"
+							<Icon
+								as={IconInfoCircle}
 								size={14}
 								className="text-secondary-foreground"
 							/>
@@ -98,7 +101,7 @@ const Screen = () => {
 							return (
 								<View
 									key={x}
-									className={twMerge(
+									className={cn(
 										"overflow-hidden rounded-full bg-secondary",
 										keyword === x && "bg-accent",
 									)}
@@ -121,8 +124,8 @@ const Screen = () => {
 											});
 										}}
 									>
-										<MaterialDesignIcons
-											name="history"
+										<Icon
+											as={IconHistory}
 											size={16}
 											className={
 												keyword === x
@@ -148,8 +151,8 @@ const Screen = () => {
 				<PostListView query={query} />
 			) : (
 				<View className="flex-1 justify-center items-center">
-					<MaterialDesignIcons
-						name="text-search"
+					<Icon
+						as={IconListSearch}
 						className="text-secondary-foreground"
 						size={48}
 					/>

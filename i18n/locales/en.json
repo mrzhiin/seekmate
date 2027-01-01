@@ -143,6 +143,9 @@
 			"reply": "Reply"
 		},
 		"inputBar": {
+			"write": "Write a comment…",
+			"hideKeyboard": "Hide keyboard",
+			"send": "Send comment",
 			"placeholder": "Be kind, no personal attacks",
 			"timeout": "Sending the comment timed out. The result is unknown. Refresh to confirm before retrying.",
 			"success": "Comment replied successfully!",

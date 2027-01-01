@@ -2,12 +2,12 @@ import {
 	TrueSheet as RNTrueSheet,
 	type TrueSheetProps as RNTrueSheetProps,
 } from "@lodev09/react-native-true-sheet";
-import type { MaterialDesignIconsIconName } from "@react-native-vector-icons/material-design-icons";
+import type { Icon as TablerIcon } from "@tabler/icons-react-native";
 import { type ComponentRef, type Ref, useRef } from "react";
 import { ScrollView, View } from "react-native";
 import { useResolveClassNames } from "uniwind";
+import { Icon } from "@/components/ui/icon";
 import { Pressable } from "../pressable";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 import { Text } from "../ui/text";
 
 type TrueSheetProps = RNTrueSheetProps & {
@@ -45,7 +45,7 @@ export const TrueSheetMenu = ({
 }: TrueSheetProps & {
 	menus: {
 		key: string;
-		icon?: MaterialDesignIconsIconName;
+		icon?: TablerIcon;
 		label: string;
 		checked?: boolean;
 		onPress: () => void;
@@ -78,8 +78,8 @@ export const TrueSheetMenu = ({
 								onPress={x.onPress}
 							>
 								{x.icon && (
-									<MaterialDesignIcons
-										name={x.icon}
+									<Icon
+										as={x.icon}
 										size={24}
 										className={
 											x.checked ? "text-primary" : "text-secondary-foreground"

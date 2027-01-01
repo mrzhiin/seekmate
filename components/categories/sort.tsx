@@ -1,3 +1,4 @@
+import IconGripVertical from "@tabler/icons-react-native/IconGripVertical";
 import { generateKeyBetween } from "jittered-fractional-indexing";
 import { useMemo, useState } from "react";
 import { View } from "react-native";
@@ -6,9 +7,9 @@ import {
 	SortableItem,
 	type SortableRenderItemProps,
 } from "react-native-reanimated-dnd";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import type { PinnedCategory } from "@/store/categoriesStore";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 
 const ItemHeight = 56;
 
@@ -93,7 +94,7 @@ export const Sort = ({ items, onChange }: Props) => {
 					<Text className="flex-1 text-base text-secondary-foreground">
 						{item.nameZh}
 					</Text>
-					<MaterialDesignIcons name="drag-vertical" size={24} />
+					<Icon as={IconGripVertical} size={24} />
 				</View>
 			</SortableItem>
 		);

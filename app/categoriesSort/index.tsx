@@ -1,13 +1,20 @@
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useStore } from "zustand";
 import { Sort } from "@/components/categories/sort";
+import { ScreenName } from "@/stack/screenName";
 import { CategoriesStore, type PinnedCategory } from "@/store/categoriesStore";
 
 const Screen = () => {
-	const navigation = useNavigation();
+	const navigation = useNavigation(ScreenName.CategoriesSort);
 	const { t } = useTranslation();
 	const pinnedCategories = useStore(CategoriesStore, (s) => s.pinnedCategories);
 	const setPinnedCategories = useStore(
@@ -29,7 +36,7 @@ const Screen = () => {
 		}
 	}, [pinnedCategories]);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		navigation.setOptions({
 			title: t("categoriesSort.title"),
 		});

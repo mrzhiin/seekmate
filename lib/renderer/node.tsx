@@ -11,6 +11,7 @@ import { ListRenderer } from "./nodes/listRenderer";
 import { ParagraphRenderer } from "./nodes/paragraphRenderer";
 import { QuoteRenderer } from "./nodes/quoteRenderer";
 import { RootRenderer } from "./nodes/rootRenderer";
+import { TableRenderer } from "./nodes/tableRenderer";
 import { TabsRenderer } from "./nodes/tabsRenderer";
 import { TextRenderer } from "./nodes/textRenderer";
 import { TextsRenderer } from "./nodes/textsRenderer";
@@ -25,6 +26,7 @@ import {
 	isParagraphNode,
 	isQuoteNode,
 	isRootNode,
+	isTableNode,
 	isTabsNode,
 	isTextNode,
 } from "./types";
@@ -89,6 +91,9 @@ export const NodeRenderer = ({ node }: { node: SerializedLexicalNode }) => {
 	}
 	if (isCodeNode(node)) {
 		return <CodeRenderer node={node} />;
+	}
+	if (isTableNode(node)) {
+		return <TableRenderer node={node} />;
 	}
 	if (isTabsNode(node)) {
 		return <TabsRenderer node={node} />;

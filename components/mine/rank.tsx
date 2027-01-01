@@ -1,9 +1,10 @@
+import IconTrophyFilled from "@tabler/icons-react-native/IconTrophyFilled";
 import { useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import type { useUserSuspenseQuery } from "@/hooks/services/useUserQuery";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 
 export const Rank = ({
 	user,
@@ -38,11 +39,7 @@ export const Rank = ({
 	return (
 		<View className="flex-row items-center gap-3 px-1 py-4">
 			<View className="h-12 w-12 items-center justify-center rounded-full bg-muted">
-				<MaterialDesignIcons
-					name="trophy"
-					size={26}
-					className="text-amber-500"
-				/>
+				<Icon as={IconTrophyFilled} size={26} className="text-amber-500" />
 			</View>
 			<View className="flex-1 gap-2">
 				<Text className="font-semibold">

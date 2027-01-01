@@ -4,6 +4,8 @@ import { ListItemNode, ListNode } from "@lexical/list";
 import {
 	$convertFromMarkdownString,
 	$convertToMarkdownString,
+	TEXT_FORMAT_TRANSFORMERS,
+	TEXT_MATCH_TRANSFORMERS,
 	TRANSFORMERS,
 } from "@lexical/markdown";
 import { HeadingNode, QuoteNode } from "@lexical/rich-text";
@@ -16,9 +18,20 @@ import {
 } from "lexical";
 import { IMAGE, parseMarkdownSegments } from "@/lib/renderer/markdown";
 import { ImageNode } from "@/lib/renderer/nodes/imageNode";
-import type { SerializedTabsNode } from "@/lib/renderer/types";
+import {
+	isTableNode,
+	isTabsNode,
+	type SerializedTableNode,
+	type SerializedTabsNode,
+} from "@/lib/renderer/types";
+import { formatMarkdownTable } from "./markdownTable";
 
 const CUSTOM_TRANSFORMERS = [IMAGE, ...TRANSFORMERS];
+const INLINE_TRANSFORMERS = [
+	IMAGE,
+	...TEXT_FORMAT_TRANSFORMERS,
+	...TEXT_MATCH_TRANSFORMERS,
+];
 
 const createMarkdownEditor = () => {
 	return createEditor({
@@ -39,17 +52,45 @@ const createMarkdownEditor = () => {
 
 const convertStandardMarkdownToState = (
 	markdown: string,
+	inlineOnly = false,
 ): SerializedEditorState => {
 	const editor = createMarkdownEditor();
 
 	editor.update(
 		() => {
-			$convertFromMarkdownString(markdown, CUSTOM_TRANSFORMERS);
+			$convertFromMarkdownString(
+				markdown,
+				inlineOnly ? INLINE_TRANSFORMERS : CUSTOM_TRANSFORMERS,
+				undefined,
+				inlineOnly,
+			);
 		},
 		{ discrete: true },
 	);
 
 	return editor.getEditorState().toJSON();
+};
+
+const convertStandardChildrenToMarkdown = (
+	children: SerializedLexicalNode[],
+	state: SerializedEditorState,
+	inlineOnly = false,
+) => {
+	const editor = createMarkdownEditor();
+	const temporaryState = editor.parseEditorState({
+		...state,
+		root: { ...state.root, children },
+	});
+	editor.setEditorState(temporaryState);
+	return editor
+		.getEditorState()
+		.read(() =>
+			$convertToMarkdownString(
+				inlineOnly ? INLINE_TRANSFORMERS : CUSTOM_TRANSFORMERS,
+				undefined,
+				inlineOnly,
+			),
+		);
 };
 
 const convertChildrenToMarkdown = (
@@ -62,32 +103,36 @@ const convertChildrenToMarkdown = (
 	const flushStandardChildren = () => {
 		if (standardChildren.length === 0) return;
 
-		const editor = createMarkdownEditor();
-		const temporaryState = editor.parseEditorState({
-			...state,
-			root: {
-				...state.root,
-				children: standardChildren,
-			},
-		});
-		editor.setEditorState(temporaryState);
-		segments.push(
-			editor
-				.getEditorState()
-				.read(() => $convertToMarkdownString(CUSTOM_TRANSFORMERS)),
-		);
+		segments.push(convertStandardChildrenToMarkdown(standardChildren, state));
 		standardChildren = [];
 	};
 
 	for (const child of children) {
-		if (child.type !== "tabs") {
+		if (isTableNode(child)) {
+			flushStandardChildren();
+			const cells = convertStandardChildrenToMarkdown(
+				child.rows.flat(),
+				state,
+				true,
+			).split("\n");
+			const width = child.alignments.length;
+			segments.push(
+				formatMarkdownTable({
+					...child,
+					rows: child.rows.map((_, i) =>
+						cells.slice(i * width, (i + 1) * width),
+					),
+				}),
+			);
+			continue;
+		}
+		if (!isTabsNode(child)) {
 			standardChildren.push(child);
 			continue;
 		}
 
 		flushStandardChildren();
-		const tabsNode = child as SerializedTabsNode;
-		const tabs = tabsNode.tabs
+		const tabs = child.tabs
 			.map((tab) => {
 				const content = convertChildrenToMarkdown(tab.children, state);
 				return `::: tab-item ${tab.title}\n${content}\n:::`;
@@ -100,7 +145,9 @@ const convertChildrenToMarkdown = (
 	return segments.join("\n\n");
 };
 
-export const convertFromMarkdownToState = (markdown: string) => {
+export const convertFromMarkdownToState = (
+	markdown: string,
+): SerializedEditorState => {
 	const segments = parseMarkdownSegments(markdown);
 	const state = convertStandardMarkdownToState("");
 	const children: SerializedLexicalNode[] = [];
@@ -115,12 +162,30 @@ export const convertFromMarkdownToState = (markdown: string) => {
 			continue;
 		}
 
+		if (segment.type === "table") {
+			// One inline-only Lexical pass per table, preserving one paragraph per cell.
+			const cells = convertStandardMarkdownToState(
+				segment.rows.flat().join("\n"),
+				true,
+			).root.children;
+			const width = segment.alignments.length;
+			const table: SerializedTableNode = {
+				...segment,
+				version: 1,
+				rows: segment.rows.map((_, i) =>
+					cells.slice(i * width, (i + 1) * width),
+				),
+			};
+			children.push(table);
+			continue;
+		}
+
 		const tabsNode: SerializedTabsNode = {
 			type: "tabs",
 			version: 1,
 			tabs: segment.tabs.map((tab) => ({
 				title: tab.title,
-				children: convertStandardMarkdownToState(tab.content).root.children,
+				children: convertFromMarkdownToState(tab.content).root.children,
 			})),
 		};
 

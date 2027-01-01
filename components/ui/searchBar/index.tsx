@@ -1,13 +1,14 @@
+import IconSearch from "@tabler/icons-react-native/IconSearch";
+import IconX from "@tabler/icons-react-native/IconX";
 import { type ComponentRef, type Ref, useRef } from "react";
 import {
 	type InputModeOptions,
-	TextInput,
 	type TextInputChangeEvent,
 	View,
 } from "react-native";
-import { Pressable } from "@/components/pressable";
+import { Pressable } from "@/components/ui/pressable";
+import { TextInput } from "@/components/ui/textInput";
 import { useCSSVariableString } from "@/hooks/useStyle";
-import { MaterialDesignIcons } from "../materialDesignIcons";
 
 export const SearchBar = (props: {
 	autoFocus?: boolean;
@@ -24,14 +25,7 @@ export const SearchBar = (props: {
 	const placeholderColo = useCSSVariableString("--color-muted-foreground");
 
 	return (
-		<View
-			style={[
-				{
-					height: 48,
-				},
-			]}
-			className="bg-secondary rounded-3xl items-center gap-2 px-4 flex-row overflow-hidden"
-		>
+		<View className="bg-secondary rounded-3xl items-center gap-2 px-4 flex-row overflow-hidden h-12">
 			<TextInput
 				ref={props.ref}
 				autoFocus={props.autoFocus}
@@ -39,7 +33,7 @@ export const SearchBar = (props: {
 				placeholder={props.placeholder}
 				placeholderTextColor={placeholderColo}
 				focusable={false}
-				className="text-secondary-foreground text-sans text-sm flex-1"
+				className="text-secondary-foreground flex-1 h-full py-0"
 				onChangeText={props.onChangeText}
 				onChange={props.onChange}
 				onFocus={props.onFocus}
@@ -50,6 +44,7 @@ export const SearchBar = (props: {
 				inputMode={props.inputMode}
 			/>
 			<Pressable
+				rippleBorderless
 				onPress={() => {
 					if (props.value) {
 						textInputRef.current?.clear();
@@ -57,11 +52,9 @@ export const SearchBar = (props: {
 						props.onSubmitEditing?.("");
 					}
 				}}
+				className="size-6 items-center justify-center"
 			>
-				<MaterialDesignIcons
-					name={props.value ? "close" : "magnify"}
-					size={24}
-				/>
+				{props.value ? <IconX size={20} /> : <IconSearch size={20} />}
 			</Pressable>
 		</View>
 	);

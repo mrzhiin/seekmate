@@ -1,9 +1,12 @@
+import { type MarkdownTable, parseMarkdownTable } from "./markdownTable";
+
 interface MarkdownTabItem {
 	title: string;
 	content: string;
 }
 
 type MarkdownSegment =
+	| MarkdownTable
 	| {
 			type: "markdown";
 			content: string;
@@ -132,6 +135,14 @@ const CUSTOM_MARKDOWN_BLOCK_PARSERS: MarkdownBlockParser[] = [
 		match: (line) => /^::::\s+tabs\s*$/.test(line),
 		parse: parseTabsBlock,
 	},
+	{
+		name: "table",
+		match: (line) => line.includes("|"),
+		parse: ({ lines, startIndex }) => {
+			const segment = parseMarkdownTable(lines, startIndex);
+			return { segment, nextIndex: startIndex + (segment?.rows.length ?? 0) };
+		},
+	},
 ];
 
 export const parseMarkdownSegments = (
@@ -154,23 +165,15 @@ export const parseMarkdownSegments = (
 		}
 		const parser = parsers.find((blockParser) => blockParser.match(line));
 
-		if (!parser) {
+		const result = parser?.parse({ lines, startIndex: index });
+		if (!result?.segment) {
 			paragraph.push(line);
 			continue;
 		}
 
 		flushParagraph(paragraph, output);
-
-		const { segment, nextIndex } = parser.parse({
-			lines,
-			startIndex: index,
-		});
-
-		if (segment) {
-			output.push(segment);
-		}
-
-		index = nextIndex;
+		output.push(result.segment);
+		index = result.nextIndex;
 	}
 
 	flushParagraph(paragraph, output);

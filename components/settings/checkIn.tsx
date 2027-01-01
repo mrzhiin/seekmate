@@ -1,9 +1,12 @@
+import IconDice from "@tabler/icons-react-native/IconDice";
+import IconDice5Filled from "@tabler/icons-react-native/IconDice5Filled";
+import IconDiceFilled from "@tabler/icons-react-native/IconDiceFilled";
 import { useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useStore } from "zustand";
+import { Icon } from "@/components/ui/icon";
 import { appStore, CheckInType } from "@/store/appStore";
 import { TrueSheetMenu } from "../trueSheet";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 import { Item } from "./Item";
 
 export const CheckIn = () => {
@@ -17,14 +20,14 @@ export const CheckIn = () => {
 	return (
 		<>
 			<Item
-				icon="dice-multiple-outline"
+				icon={IconDice}
 				label={t("settings.checkIn.label")}
 				subLabel={
 					isRandom ? t("settings.checkIn.random") : t("settings.checkIn.fixed")
 				}
 				right={
-					<MaterialDesignIcons
-						name={isRandom ? "dice-multiple" : "dice-5"}
+					<Icon
+						as={isRandom ? IconDiceFilled : IconDice5Filled}
 						size={24}
 						className="text-secondary-foreground"
 					/>

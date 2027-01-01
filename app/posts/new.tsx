@@ -1,9 +1,17 @@
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
+import { useNavigation } from "@react-navigation/native";
+import IconChevronDown from "@tabler/icons-react-native/IconChevronDown";
+import IconUpload from "@tabler/icons-react-native/IconUpload";
 import { useQueryClient } from "@tanstack/react-query";
 import { fetch } from "expo/fetch";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
-import { useCallback, useContext, useEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useContext,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TextInput, View } from "react-native";
@@ -18,12 +26,11 @@ import Editor, { type EditorRef, type HeadingLevel } from "@/components/editor";
 import { EditToolBar } from "@/components/post/editToolBar";
 import { Pressable } from "@/components/pressable";
 import { TrueSheetMenu } from "@/components/trueSheet";
-import { MaterialDesignIcons } from "@/components/ui/materialDesignIcons";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { convertFromStateToMarkdown } from "@/lib/renderer/utils";
 import { longToastOptions, toast } from "@/lib/toast";
-import type { ScreenName } from "@/stack/screenName";
-import type { ScreenParams } from "@/stack/screenParams";
+import { ScreenName } from "@/stack/screenName";
 import { WebServiceContext } from "@/state/web";
 import { createPostScript } from "@/state/web/scripts";
 import { CategoriesStore } from "@/store/categoriesStore";
@@ -90,9 +97,8 @@ const pickImage = async () => {
 	}
 };
 
-type Props = NativeStackScreenProps<ScreenParams, typeof ScreenName.PostNew>;
-
-const Screen = ({ navigation }: Props) => {
+const Screen = () => {
+	const navigation = useNavigation(ScreenName.PostNew);
 	const { t } = useTranslation();
 	const editorRef = useRef<EditorRef>(null);
 	const queryClient = useQueryClient();
@@ -237,7 +243,7 @@ const Screen = ({ navigation }: Props) => {
 		editorRef.current?.redo();
 	}, []);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		navigation.setOptions({
 			title: "",
 			headerRight: () => (
@@ -266,8 +272,8 @@ const Screen = ({ navigation }: Props) => {
 														)
 													: t("post.new.visibility.label")}
 											</Text>
-											<MaterialDesignIcons
-												name="chevron-down"
+											<Icon
+												as={IconChevronDown}
 												size={16}
 												className="text-accent-foreground"
 											/>
@@ -297,8 +303,8 @@ const Screen = ({ navigation }: Props) => {
 														value
 													: t("post.new.category.placeholder")}
 											</Text>
-											<MaterialDesignIcons
-												name="chevron-down"
+											<Icon
+												as={IconChevronDown}
 												size={16}
 												className="text-accent-foreground"
 											/>
@@ -326,8 +332,8 @@ const Screen = ({ navigation }: Props) => {
 					>
 						{isSubmitting && <ActivityIndicator size="small" />}
 						{!isSubmitting && (
-							<MaterialDesignIcons
-								name="upload"
+							<Icon
+								as={IconUpload}
 								size={22}
 								className="text-primary-foreground"
 							/>

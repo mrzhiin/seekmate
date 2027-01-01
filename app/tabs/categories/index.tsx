@@ -9,6 +9,7 @@ import { Spinner } from "@/components/spinner";
 
 const Screen = () => {
 	const { t } = useTranslation();
+
 	return (
 		<RNScreensSafeAreaView
 			edges={{

@@ -1,6 +1,6 @@
 import fs from "node:fs";
 import path from "node:path";
-import { type ConfigPlugin, withDangerousMod } from "@expo/config-plugins";
+import { type ConfigPlugin, withDangerousMod } from "expo/config-plugins";
 
 type SignedPluginOptions = {
 	storeFile: string;

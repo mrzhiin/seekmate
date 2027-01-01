@@ -1,6 +1,11 @@
 import { useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+	useCallback,
+	useEffect,
+	useLayoutEffect,
+	useRef,
+	useState,
+} from "react";
 import { useTranslation } from "react-i18next";
 import { Alert, Keyboard, View } from "react-native";
 import WebView, {
@@ -18,7 +23,6 @@ import {
 import { isTrustedAuthUrl } from "@/lib/auth/validation";
 import { config } from "@/lib/config";
 import { ScreenName } from "@/stack/screenName";
-import type { ScreenParams } from "@/stack/screenParams";
 
 const MessageSuccessSchema = v.object({
 	success: v.literal(true),
@@ -68,7 +72,7 @@ if (UsernameEl) {
 `;
 
 const Screen = () => {
-	const navigation = useNavigation<NativeStackNavigationProp<ScreenParams>>();
+	const navigation = useNavigation(ScreenName.Authenticate);
 	const webViewRef = useRef<WebView<unknown>>(null);
 	const { t } = useTranslation();
 	const [isSigningIn, setIsSigningIn] = useState(false);
@@ -129,7 +133,7 @@ const Screen = () => {
 
 	useEffect(() => () => signInControllerRef.current?.abort(), []);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		navigation.setOptions({
 			title: t("auth.title"),
 		});

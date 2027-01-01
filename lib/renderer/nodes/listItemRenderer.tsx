@@ -1,6 +1,6 @@
+import { cn } from "cnfast";
 import { memo, useContext } from "react";
 import { Text, View } from "react-native";
-import { twMerge } from "tailwind-merge";
 import { NodeContext } from "../context";
 import { useRenderNodeChildren } from "../node";
 import type { ExtractFromPredicate, isListItemNode } from "../types";
@@ -13,7 +13,7 @@ export const ListItemRenderer = memo(
 		return (
 			<View className="flex-row gap-2">
 				<Text
-					className={twMerge(
+					className={cn(
 						textClassName,
 						"min-w-5 text-right text-muted-foreground",
 					)}

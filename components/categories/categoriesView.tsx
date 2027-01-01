@@ -1,4 +1,6 @@
 import { useNavigation, useScrollToTop } from "@react-navigation/native";
+import IconPin from "@tabler/icons-react-native/IconPin";
+import IconPinOff from "@tabler/icons-react-native/IconPinOff";
 import { type ComponentRef, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView, View } from "react-native";
@@ -82,7 +84,7 @@ export const CategoriesView = () => {
 						label: isPinned
 							? t("tabs.categories.unpin")
 							: t("tabs.categories.pin"),
-						icon: isPinned ? "pin-off" : "pin-outline",
+						icon: isPinned ? IconPinOff : IconPin,
 						checked: isPinned,
 						onPress: () => {
 							if (currentSlug) {

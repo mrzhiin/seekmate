@@ -3,6 +3,12 @@ import { AnimatedLegendList } from "@legendapp/list/reanimated";
 import type { observable } from "@legendapp/state";
 import { Memo, observer, useObservable } from "@legendapp/state/react";
 import { useNavigation, useScrollToTop } from "@react-navigation/native";
+import IconChartBar from "@tabler/icons-react-native/IconChartBar";
+import IconExternalLink from "@tabler/icons-react-native/IconExternalLink";
+import IconLock from "@tabler/icons-react-native/IconLock";
+import IconMessageCircle from "@tabler/icons-react-native/IconMessageCircle";
+import IconPin from "@tabler/icons-react-native/IconPin";
+import IconSparkleFilled from "@tabler/icons-react-native/IconSparkleFilled";
 import { useQueryClient } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime.js";
@@ -23,6 +29,7 @@ import { RefreshControl, View } from "react-native";
 import type { ScrollHandlerProcessed } from "react-native-reanimated";
 import { CategoryIcons } from "@/components/icon/CategoryIcon";
 import { Pressable } from "@/components/pressable";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useInfinitePostsQuery } from "@/hooks/services/useInfinitePostsQuery";
 import { useRefresh } from "@/hooks/useRefresh";
@@ -33,7 +40,6 @@ import { Avatar, AvatarMenu } from "../avatar";
 import { ErrorFallback } from "../errorFallback";
 import { Spinner } from "../spinner";
 import { TrueSheetMenu } from "../trueSheet";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 import { formatCompactCount } from "./format";
 import { UserItem } from "./userItem";
 
@@ -52,7 +58,6 @@ type PostListQuery = Pick<
 	queryKey: readonly unknown[];
 };
 
-const PIN_ICON_STYLE = { transform: [{ rotate: "45deg" }] } as const;
 const TABULAR_NUMS_STYLE = { fontVariant: ["tabular-nums"] as const };
 
 const PostItem = memo(
@@ -110,8 +115,8 @@ const PostItem = memo(
 							<View className="flex-row items-center gap-1.5">
 								{post.isAward ? (
 									<View className="h-5 w-5 items-center justify-center rounded-full bg-amber-500/15">
-										<MaterialDesignIcons
-											name="star-four-points"
+										<Icon
+											as={IconSparkleFilled}
 											size={12}
 											className="text-amber-500"
 										/>
@@ -119,12 +124,7 @@ const PostItem = memo(
 								) : null}
 								{post.isPinned ? (
 									<View className="h-5 w-5 items-center justify-center rounded-full bg-sky-500/15">
-										<MaterialDesignIcons
-											name="pin-outline"
-											size={12}
-											style={PIN_ICON_STYLE}
-											className="text-sky-500"
-										/>
+										<Icon as={IconPin} size={12} className="text-sky-500" />
 									</View>
 								) : null}
 								<View className="flex-row items-center gap-1 rounded-full bg-secondary px-2 py-0.5">
@@ -142,8 +142,8 @@ const PostItem = memo(
 						<View className="flex-row items-start gap-1.5">
 							{post.isLocked ? (
 								<View className="mt-1">
-									<MaterialDesignIcons
-										name="lock-outline"
+									<Icon
+										as={IconLock}
 										size={14}
 										className="text-rose-500 dark:text-rose-400"
 									/>
@@ -159,8 +159,8 @@ const PostItem = memo(
 						<View className="mt-1 flex-row items-center justify-between gap-3">
 							<View className="flex-row items-center gap-2">
 								<View className="min-w-12 flex-row items-center gap-1">
-									<MaterialDesignIcons
-										name="chat-outline"
+									<Icon
+										as={IconMessageCircle}
 										size={13}
 										className="text-muted-foreground opacity-80"
 									/>
@@ -172,8 +172,8 @@ const PostItem = memo(
 									</Text>
 								</View>
 								<View className="flex-row items-center gap-1">
-									<MaterialDesignIcons
-										name="poll"
+									<Icon
+										as={IconChartBar}
 										size={13}
 										className="text-muted-foreground opacity-80"
 									/>
@@ -221,14 +221,12 @@ export const PostList = ({
 	category,
 	contentTopInset = 0,
 	onScroll,
-	disableScrollToTop = false,
 }: {
 	ref?: Ref<PostListRef>;
 	sortBy?: "replyTime" | "postTime";
 	category?: string;
 	contentTopInset?: number;
 	onScroll?: PostListScrollHandler;
-	disableScrollToTop?: boolean;
 }) => {
 	const query = useInfinitePostsQuery({
 		sortBy,
@@ -241,7 +239,6 @@ export const PostList = ({
 			query={query}
 			contentTopInset={contentTopInset}
 			onScroll={onScroll}
-			disableScrollToTop={disableScrollToTop}
 		/>
 	);
 };
@@ -251,13 +248,11 @@ export const PostListView = ({
 	query,
 	contentTopInset = 0,
 	onScroll,
-	disableScrollToTop = false,
 }: {
 	ref?: Ref<PostListRef>;
 	query: PostListQuery;
 	contentTopInset?: number;
 	onScroll?: PostListScrollHandler;
-	disableScrollToTop?: boolean;
 }) => {
 	const listRef = useRef<LegendListRef | null>(null);
 	const postsById$ = useObservable<Record<number, Post>>({});
@@ -299,7 +294,8 @@ export const PostListView = ({
 	}, [queryClient, queryKey, refetch]);
 
 	const { isRefreshing, refresh } = useRefresh(refreshFirstPage);
-	const scrollToTopRef = useRef<LegendListRef | null>(null);
+
+	useScrollToTop(listRef);
 
 	useImperativeHandle(
 		ref,
@@ -394,12 +390,6 @@ export const PostListView = ({
 		postsById$.set(Object.fromEntries(posts.map((post) => [post.id, post])));
 	}, [posts, postsById$]);
 
-	useEffect(() => {
-		scrollToTopRef.current = disableScrollToTop ? null : listRef.current;
-	});
-
-	useScrollToTop(scrollToTopRef);
-
 	const contentContainerStyle = useMemo(
 		() => (contentTopInset ? { paddingTop: contentTopInset } : undefined),
 		[contentTopInset],
@@ -436,7 +426,7 @@ export const PostListView = ({
 				className="flex-1"
 				style={contentTopInset ? { paddingTop: contentTopInset } : undefined}
 			>
-				<ErrorFallback />
+				<ErrorFallback onReset={refetch} />
 			</View>
 		);
 	}
@@ -479,7 +469,7 @@ export const PostListView = ({
 				menus={[
 					{
 						key: "open",
-						icon: "open-in-new",
+						icon: IconExternalLink,
 						label: t("post.menu.openInBrowser"),
 						onPress: () => {
 							if (currentPostId) {

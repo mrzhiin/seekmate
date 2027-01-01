@@ -1,7 +1,7 @@
+import { cn } from "cnfast";
 import { memo, useEffect, useState } from "react";
 import { ScrollView, View } from "react-native";
-import { twMerge } from "tailwind-merge";
-import { Pressable } from "@/components/pressable";
+import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import type { ExtractFromPredicate, isTabsNode } from "../types";
 import { RootRenderer } from "./rootRenderer";
@@ -26,7 +26,6 @@ export const TabsRenderer = memo(
 		return (
 			<View className="gap-3">
 				<ScrollView
-					className="border-b border-border"
 					horizontal
 					showsHorizontalScrollIndicator={false}
 					showsVerticalScrollIndicator={false}
@@ -43,17 +42,15 @@ export const TabsRenderer = memo(
 									onPress={() => setActiveTabIndex(index)}
 									accessibilityRole="tab"
 									accessibilityState={{ selected: isActive }}
-									className={twMerge(
-										"min-h-11 justify-center border-b-2 px-1",
+									className={cn(
+										"justify-center border-b-2 px-3 py-2",
 										isActive ? "border-primary" : "border-transparent",
 									)}
 								>
 									<Text
-										className={twMerge(
-											"text-[15px]",
-											isActive
-												? "text-foreground font-semibold"
-												: "text-muted-foreground",
+										className={cn(
+											"text-sm",
+											isActive ? "text-foreground" : "text-muted-foreground",
 										)}
 										numberOfLines={1}
 									>

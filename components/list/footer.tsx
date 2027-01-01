@@ -1,9 +1,10 @@
+import IconCircleCheck from "@tabler/icons-react-native/IconCircleCheck";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { SafeAreaView } from "react-native-screens/experimental";
 import { ErrorFallback } from "@/components/errorFallback";
+import { Icon } from "@/components/ui/icon";
 import { Spinner } from "../spinner";
-import { MaterialDesignIcons } from "../ui/materialDesignIcons";
 import { Text } from "../ui/text";
 
 export const ListFooter = ({
@@ -53,8 +54,8 @@ export const ListFooter = ({
 		return (
 			<SafeAreaView edges={{ bottom: true }}>
 				<View className="flex-row items-center justify-center gap-2 py-5">
-					<MaterialDesignIcons
-						name="check-circle-outline"
+					<Icon
+						as={IconCircleCheck}
 						size={14}
 						className="text-muted-foreground"
 					/>

@@ -1,12 +1,14 @@
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useEffect, useRef, useState } from "react";
+import {
+	useNavigation,
+	usePreventRemove,
+	useRoute,
+} from "@react-navigation/native";
+import { useLayoutEffect, useRef, useState } from "react";
 import { ActivityIndicator } from "react-native";
 import { WebView } from "react-native-webview";
 import { ErrorFallback } from "@/components/errorFallback";
 import { Spinner } from "@/components/spinner";
-import type { ScreenName } from "@/stack/screenName";
-import type { ScreenParams } from "@/stack/screenParams";
+import { ScreenName } from "@/stack/screenName";
 
 export type Params =
 	| {
@@ -14,13 +16,10 @@ export type Params =
 	  }
 	| undefined;
 
-type Props = NativeStackScreenProps<ScreenParams, typeof ScreenName.WebView>;
-
-const Screen = ({ route }: Props) => {
-	const sourceUri = route.params?.uri;
-	const navigation = useNavigation();
+const Screen = () => {
+	const sourceUri = useRoute(ScreenName.WebView).params?.uri;
+	const navigation = useNavigation(ScreenName.WebView);
 	const webViewRef = useRef<WebView<unknown>>(null);
-	const isAllowBackRef = useRef(false);
 
 	const [title, setTitle] = useState("");
 	const [canGoBack, setCanGoBack] = useState(false);
@@ -28,7 +27,7 @@ const Screen = ({ route }: Props) => {
 	const [loading, setLoading] = useState(false);
 	const [url, setUrl] = useState("");
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		navigation.setOptions({
 			headerTitle: () => {
 				if (!loading) {
@@ -48,24 +47,9 @@ const Screen = ({ route }: Props) => {
 		});
 	}, [navigation, loading]);
 
-	useEffect(() => {
-		const handle: Parameters<typeof navigation.addListener<"beforeRemove">>[1] =
-			(e) => {
-				if (
-					canGoBack &&
-					webViewRef.current?.goBack &&
-					!isAllowBackRef.current
-				) {
-					e.preventDefault();
-					webViewRef.current?.goBack();
-				}
-			};
-
-		navigation.addListener("beforeRemove", handle);
-		return () => {
-			navigation.removeListener("beforeRemove", handle);
-		};
-	}, [navigation, canGoBack]);
+	usePreventRemove(canGoBack, () => {
+		webViewRef.current?.goBack();
+	});
 
 	if (!sourceUri) {
 		return <ErrorFallback />;

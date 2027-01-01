@@ -1,3 +1,5 @@
+import IconBan from "@tabler/icons-react-native/IconBan";
+import IconExternalLink from "@tabler/icons-react-native/IconExternalLink";
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
 import {
@@ -42,7 +44,7 @@ export const AvatarMenu = ({
 				userId && userId !== uid
 					? {
 							key: "ban",
-							icon: "cancel" as const,
+							icon: IconBan,
 							label: t("avatar.menu.blockUser"),
 							onPress: async () => {
 								if (user.data?.name && !isBlockingRef.current) {
@@ -74,7 +76,7 @@ export const AvatarMenu = ({
 					: null,
 				{
 					key: "open",
-					icon: "open-in-new" as const,
+					icon: IconExternalLink,
 					label: t("post.menu.openInBrowser"),
 					onPress: async () => {
 						if (!uid) {

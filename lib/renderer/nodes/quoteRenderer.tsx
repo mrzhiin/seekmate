@@ -1,6 +1,6 @@
+import { cn } from "cnfast";
 import { memo, useContext } from "react";
 import { View } from "react-native";
-import { twMerge } from "tailwind-merge";
 import { NodeContext } from "../context";
 import { useRenderNodeChildren } from "../node";
 import type { ExtractFromPredicate, isQuoteNode } from "../types";
@@ -8,7 +8,7 @@ import type { ExtractFromPredicate, isQuoteNode } from "../types";
 export const QuoteRenderer = memo(
 	({ node }: { node: ExtractFromPredicate<isQuoteNode> }) => {
 		const context = useContext(NodeContext);
-		const textClassName = twMerge(
+		const textClassName = cn(
 			context.textClassName,
 			"text-[15px] leading-6 text-secondary-foreground dark:text-muted-foreground",
 		);

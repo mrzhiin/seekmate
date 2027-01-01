@@ -1,10 +1,8 @@
-import Constants from "expo-constants";
 import {
 	type ComponentType,
 	memo,
 	type ReactNode,
 	useCallback,
-	useEffect,
 	useMemo,
 	useState,
 } from "react";
@@ -19,15 +17,6 @@ import {
 import { config } from "@/lib/config";
 import { Sentry } from "@/lib/sentry";
 import type { ExtractFromPredicate, isImageNode } from "../types";
-
-class InvalidImageUrlError extends Error {
-	constructor() {
-		super("Invalid image URL");
-		this.name = "InvalidImageUrlError";
-	}
-}
-
-let webViewUserAgentPromise: Promise<string | null> | undefined;
 
 const normalizeImageUrl = (src: string) => {
 	const value = src.trim();
@@ -52,63 +41,9 @@ const normalizeImageUrl = (src: string) => {
 	return url.toString();
 };
 
-const useRendererImageRequestSource = (url?: string) => {
-	const [userAgent, setUserAgent] = useState<string | null>();
-
-	useEffect(() => {
-		let cancelled = false;
-		setUserAgent(undefined);
-		if (!url) return;
-
-		const load = async () => {
-			try {
-				webViewUserAgentPromise ??= Constants.getWebViewUserAgentAsync();
-				const value = await webViewUserAgentPromise;
-
-				if (!cancelled) {
-					setUserAgent(value);
-				}
-			} catch {
-				if (!cancelled) {
-					setUserAgent(null);
-				}
-			}
-		};
-
-		load();
-
-		return () => {
-			cancelled = true;
-		};
-	}, [url]);
-
-	return useMemo(() => {
-		if (!url) {
-			return {
-				error: new InvalidImageUrlError(),
-				source: undefined,
-			};
-		}
-
-		if (userAgent === undefined) {
-			return {
-				error: undefined,
-				source: undefined,
-			};
-		}
-
-		return {
-			error: undefined,
-			source: {
-				uri: url,
-				headers: {
-					Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
-					Referer: config.siteUrl,
-					...(userAgent ? { "User-Agent": userAgent } : {}),
-				},
-			},
-		};
-	}, [url, userAgent]);
+const imageHeaders = {
+	Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+	Referer: config.siteUrl,
 };
 
 export type ImagePreviewProps = {
@@ -124,14 +59,13 @@ const RendererImageView = memo(
 	({
 		altText,
 		Preview,
-		source,
+		uri,
 	}: {
 		altText: string;
 		Preview: ComponentType<ImagePreviewProps>;
-		source: NonNullable<
-			ReturnType<typeof useRendererImageRequestSource>["source"]
-		>;
+		uri: string;
 	}) => {
+		const source = useMemo(() => ({ uri, headers: imageHeaders }), [uri]);
 		const [image, setImage] = useState<LoadedImage>();
 		const [error, setError] = useState<Error>();
 
@@ -152,7 +86,14 @@ const RendererImageView = memo(
 		}, []);
 
 		if (error) {
-			return <ErrorFallback />;
+			return (
+				<ErrorFallback
+					onReset={() => {
+						setImage(undefined);
+						setError(undefined);
+					}}
+				/>
+			);
 		}
 
 		const aspect = image ? (image.width ?? 1) / (image.height ?? 1) : undefined;
@@ -188,22 +129,14 @@ export const RendererImage = memo(
 		Preview,
 	}: ImageRendererProps & { Preview: ComponentType<ImagePreviewProps> }) => {
 		const src = useMemo(() => normalizeImageUrl(node.src), [node.src]);
-		const { source, error } = useRendererImageRequestSource(src);
-
-		if (error) {
-			return <ErrorFallback />;
-		}
-
-		if (!source) {
-			return <Spinner />;
-		}
+		if (!src) return <ErrorFallback />;
 
 		return (
 			<RendererImageView
-				key={source.uri}
+				key={src}
 				altText={node.altText}
 				Preview={Preview}
-				source={source}
+				uri={src}
 			/>
 		);
 	},

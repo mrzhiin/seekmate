@@ -1,6 +1,5 @@
 import { LegendList } from "@legendapp/list/react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
-import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
@@ -8,10 +7,9 @@ import { Pressable } from "@/components/pressable";
 import { Text } from "@/components/ui/text";
 import { formatViewedAt, getViewedPosts } from "@/lib/storage";
 import { ScreenName } from "@/stack/screenName";
-import type { ScreenParams } from "@/stack/screenParams";
 
 export const RecentViewedPosts = () => {
-	const navigation = useNavigation<NativeStackNavigationProp<ScreenParams>>();
+	const navigation = useNavigation();
 	const { t } = useTranslation();
 	const [recentViewedPosts, setRecentViewedPosts] = useState(getViewedPosts);
 

@@ -1,3 +1,4 @@
+import IconLanguage from "@tabler/icons-react-native/IconLanguage";
 import * as Application from "expo-application";
 import { ActivityAction, startActivityAsync } from "expo-intent-launcher";
 import { useTranslation } from "react-i18next";
@@ -8,7 +9,7 @@ export const Locale = () => {
 
 	return (
 		<Item
-			icon="translate"
+			icon={IconLanguage}
 			label={t("settings.locale")}
 			subLabel={i18n.language.toLocaleUpperCase()}
 			onPress={() => {

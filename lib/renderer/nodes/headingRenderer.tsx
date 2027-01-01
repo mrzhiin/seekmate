@@ -1,6 +1,6 @@
+import { cn } from "cnfast";
 import { memo, useContext } from "react";
 import { Text } from "react-native";
-import { twMerge } from "tailwind-merge";
 import { NodeContext } from "../context";
 import { useRenderNodeChildren } from "../node";
 import type { ExtractFromPredicate, isHeadingNode } from "../types";
@@ -27,7 +27,7 @@ const headingStyles = {
 export const HeadingRenderer = memo(
 	({ node }: { node: ExtractFromPredicate<isHeadingNode> }) => {
 		const context = useContext(NodeContext);
-		const textClassName = twMerge(
+		const textClassName = cn(
 			context.textClassName,
 			headingStyles[context.size][node.tag],
 		);

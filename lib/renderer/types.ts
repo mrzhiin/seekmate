@@ -12,7 +12,11 @@ import type {
 	SerializedRootNode,
 	SerializedTextNode,
 } from "lexical";
+import type { MarkdownTable } from "./markdownTable";
 import type { SerializedImageNode } from "./nodes/imageNode";
+
+export type SerializedTableNode = SerializedLexicalNode &
+	MarkdownTable<SerializedLexicalNode>;
 
 export type SerializedTabsNode = SerializedLexicalNode & {
 	type: "tabs";
@@ -84,6 +88,10 @@ export const isCodeNode = (
 	node: SerializedLexicalNode,
 ): node is SerializedCodeNode => node.type === "code";
 export type isCodeNode = typeof isCodeNode;
+
+export const isTableNode = (
+	node: SerializedLexicalNode,
+): node is SerializedTableNode => node.type === "table";
 
 export const isTabsNode = (
 	node: SerializedLexicalNode,

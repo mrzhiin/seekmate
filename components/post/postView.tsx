@@ -1,25 +1,30 @@
-import { LegendList, type LegendListRef } from "@legendapp/list/react-native";
+import {
+	KeyboardAwareLegendList,
+	useKeyboardChatComposerInset,
+} from "@legendapp/list/keyboard";
+import type { LegendListRef } from "@legendapp/list/react-native";
 import { useObservable } from "@legendapp/state/react";
+import { HeaderButton } from "@react-navigation/elements";
 import { useNavigation } from "@react-navigation/native";
+import IconDotsVertical from "@tabler/icons-react-native/IconDotsVertical";
+import IconExternalLink from "@tabler/icons-react-native/IconExternalLink";
 import { useQueryClient } from "@tanstack/react-query";
 import * as Linking from "expo-linking";
 import {
-	forwardRef,
 	useCallback,
 	useEffect,
+	useLayoutEffect,
 	useMemo,
 	useRef,
 	useState,
 } from "react";
 import { useTranslation } from "react-i18next";
-import { RefreshControl, type ScrollViewProps, View } from "react-native";
+import { RefreshControl, View } from "react-native";
 import {
-	KeyboardChatScrollView,
-	type KeyboardChatScrollViewProps,
 	KeyboardGestureArea,
 	KeyboardStickyView,
 } from "react-native-keyboard-controller";
-import { useSharedValue } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useStore } from "zustand";
 import { AvatarMenu } from "@/components/avatar";
 import { BackPrevent } from "@/components/backPrevent";
@@ -34,10 +39,8 @@ import {
 	setPostScrollPosition,
 } from "@/components/post/scrollMemory";
 import { getPostScrollRestore } from "@/components/post/scrollRestore";
-import { Pressable } from "@/components/pressable";
 import { Spinner } from "@/components/spinner";
 import { TrueSheetMenu } from "@/components/trueSheet";
-import { MaterialDesignIcons } from "@/components/ui/materialDesignIcons";
 import {
 	fetchPostCommentsPage,
 	usePostInfiniteCommentsQuery,
@@ -53,13 +56,6 @@ import {
 import { Sentry } from "@/lib/sentry";
 import { longToastOptions, toast } from "@/lib/toast";
 import { userStore } from "@/store/userStore";
-
-const VirtualizedListScrollView = forwardRef<
-	React.ComponentRef<typeof KeyboardChatScrollView>,
-	ScrollViewProps & KeyboardChatScrollViewProps
->((props, ref) => {
-	return <KeyboardChatScrollView {...props} ref={ref} />;
-});
 
 type PostViewProps = {
 	id: number;
@@ -171,7 +167,10 @@ const PostViewContent = ({
 	const listReadyRef = useRef(false);
 	// 首次进入也等待布局完成，避免正文出现前先露出页脚。
 	const [isListVisible, setIsListVisible] = useState(false);
-	const stickyHeight = useSharedValue(0);
+	const { bottom } = useSafeAreaInsets();
+	const composerRef = useRef<React.ComponentRef<typeof View>>(null);
+	const { contentInsetEndAdjustment, onComposerLayout } =
+		useKeyboardChatComposerInset(legendListRef, composerRef);
 	const commentsById$ = useObservable<Record<number, PostComment>>(() =>
 		Object.fromEntries(comments.map((comment) => [comment.id, comment])),
 	);
@@ -250,26 +249,20 @@ const PostViewContent = ({
 		[commentsById$, handleAvatarPress, postData.author.uid, id],
 	);
 
-	const memoList = useCallback(
-		(props: ScrollViewProps) => (
-			<VirtualizedListScrollView
-				{...props}
-				extraContentPadding={stickyHeight}
-				keyboardLiftBehavior="always"
-			/>
-		),
-		[stickyHeight],
-	);
-
 	const refreshLastCommentsPage = useCallback(async () => {
 		const queryKey = postInfiniteCommentsQueryKey(id, userId);
-		await refreshPostCommentsTail(
-			queryClient,
-			queryKey,
-			(currentPage, signal) =>
-				fetchPostCommentsPage({ postId: id, currentPage, signal }),
-		);
-	}, [id, userId, queryClient]);
+		try {
+			await refreshPostCommentsTail(
+				queryClient,
+				queryKey,
+				(currentPage, signal) =>
+					fetchPostCommentsPage({ postId: id, currentPage, signal }),
+			);
+		} catch (error) {
+			Sentry.captureException(error);
+			toast.error(t("errorFallback.message"), longToastOptions);
+		}
+	}, [id, userId, queryClient, t]);
 
 	useEffect(() => {
 		let stateRead = false;
@@ -359,27 +352,19 @@ const PostViewContent = ({
 		);
 	}, [comments, commentsById$]);
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		navigation.setOptions({
 			title: "",
 			headerRight: () => {
 				return (
-					<View className="overflow-hidden rounded-full bg-secondary">
-						<Pressable
-							accessibilityRole="button"
-							accessibilityLabel={t("post.menu.more")}
-							className="items-center justify-center"
-							style={{
-								height: 48,
-								aspectRatio: 1,
-							}}
-							onPress={() => {
-								trueSheetRef.current?.present();
-							}}
-						>
-							<MaterialDesignIcons name="dots-vertical" size={24} />
-						</Pressable>
-					</View>
+					<HeaderButton
+						accessibilityLabel={t("post.menu.more")}
+						onPress={() => {
+							trueSheetRef.current?.present();
+						}}
+					>
+						<IconDotsVertical size={20} strokeWidth={1.8} />
+					</HeaderButton>
 				);
 			},
 		});
@@ -402,8 +387,15 @@ const PostViewContent = ({
 					isListVisible ? "auto" : "no-hide-descendants"
 				}
 			>
-				<LegendList
+				<KeyboardAwareLegendList<PostPageData | PostComment>
 					ref={legendListRef}
+					contentInsetEndAdjustment={
+						userId ? contentInsetEndAdjustment : undefined
+					}
+					keyboardOffset={userId ? bottom : 0}
+					keyboardLiftBehavior="always"
+					keyboardDismissMode="interactive"
+					keyboardShouldPersistTaps="handled"
 					style={{
 						flex: 1,
 					}}
@@ -464,29 +456,23 @@ const PostViewContent = ({
 							}}
 						/>
 					}
-					renderScrollComponent={memoList}
 				/>
 				{userId ? (
 					<KeyboardStickyView
-						style={{
-							position: "absolute",
-							width: "100%",
-						}}
+						pointerEvents="box-none"
+						offset={{ opened: bottom }}
+						style={{ position: "absolute", bottom: 0, width: "100%" }}
 					>
 						<View
-							onLayout={(event) => {
-								stickyHeight.value = event.nativeEvent.layout.height;
-							}}
+							ref={composerRef}
+							pointerEvents="box-none"
+							onLayout={onComposerLayout}
 						>
 							<InputBar
-								postId={id}
 								ref={inputBarRef}
-								onPost={() => {
-									refreshLastCommentsPage().catch((error: unknown) => {
-										Sentry.captureException(error);
-										toast.error(t("errorFallback.message"), longToastOptions);
-									});
-								}}
+								postId={id}
+								bottomInset={bottom}
+								onPost={refreshLastCommentsPage}
 							/>
 						</View>
 					</KeyboardStickyView>
@@ -503,7 +489,7 @@ const PostViewContent = ({
 				menus={[
 					{
 						key: "open",
-						icon: "open-in-new",
+						icon: IconExternalLink,
 						label: t("post.menu.openInBrowser"),
 						onPress: () => {
 							const url = new URL(`post-${id}-1`, config.apiBaseUrl);

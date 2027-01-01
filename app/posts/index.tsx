@@ -1,23 +1,19 @@
-import { useNavigation } from "@react-navigation/native";
-import type { NativeStackScreenProps } from "@react-navigation/native-stack";
-import { useEffect } from "react";
+import { useNavigation, useRoute } from "@react-navigation/native";
+import { useLayoutEffect } from "react";
 import { PostList } from "@/components/post/postList";
 import { useCategoriesQuery } from "@/hooks/services/useCategoriesQuery";
-import type { ScreenName } from "@/stack/screenName";
-import type { ScreenParams } from "@/stack/screenParams";
+import { ScreenName } from "@/stack/screenName";
 
 export type Params = {
 	category: string;
 };
 
-type Props = NativeStackScreenProps<ScreenParams, typeof ScreenName.Posts>;
-
-const Screen = (props: Props) => {
-	const category = props.route.params.category;
-	const navigation = useNavigation();
+const Screen = () => {
+	const { category } = useRoute(ScreenName.Posts).params;
+	const navigation = useNavigation(ScreenName.Posts);
 	const { data } = useCategoriesQuery();
 
-	useEffect(() => {
+	useLayoutEffect(() => {
 		const c = data?.find((x) => x.slug === category);
 
 		navigation.setOptions({

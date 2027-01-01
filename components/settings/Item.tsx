@@ -1,13 +1,14 @@
-import type { MaterialDesignIconsIconName } from "@react-native-vector-icons/material-design-icons";
+import type { Icon as TablerIcon } from "@tabler/icons-react-native";
+import IconChevronRight from "@tabler/icons-react-native/IconChevronRight";
+import { cn } from "cnfast";
 import type { ReactNode } from "react";
 import { View } from "react-native";
-import { twMerge } from "tailwind-merge";
 import { Pressable } from "@/components/pressable";
-import { MaterialDesignIcons } from "@/components/ui/materialDesignIcons";
+import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 
 export interface ItemProps {
-	icon?: MaterialDesignIconsIconName;
+	icon?: TablerIcon;
 	label?: string;
 	subLabel?: string;
 	onPress?: () => void;
@@ -25,7 +26,7 @@ export const Item = ({
 }: ItemProps) => {
 	return (
 		<Pressable
-			className={twMerge(
+			className={cn(
 				"min-h-18 flex-row items-center gap-4 rounded-xl px-4 py-4",
 				disabled && "opacity-50",
 			)}
@@ -36,11 +37,7 @@ export const Item = ({
 		>
 			{icon && (
 				<View importantForAccessibility="no-hide-descendants">
-					<MaterialDesignIcons
-						name={icon}
-						size={24}
-						className="text-secondary-foreground"
-					/>
+					<Icon as={icon} size={24} className="text-secondary-foreground" />
 				</View>
 			)}
 			<View className="flex-1 gap-1">
@@ -51,8 +48,8 @@ export const Item = ({
 			</View>
 			{right ??
 				(onPress && (
-					<MaterialDesignIcons
-						name="chevron-right"
+					<Icon
+						as={IconChevronRight}
 						size={22}
 						className="text-secondary-foreground"
 					/>

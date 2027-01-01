@@ -56,6 +56,7 @@ import {
 import { Sentry } from "@/lib/sentry";
 import { longToastOptions, toast } from "@/lib/toast";
 import { userStore } from "@/store/userStore";
+import { Icon } from "../ui/icon";
 
 type PostViewProps = {
 	id: number;
@@ -363,7 +364,7 @@ const PostViewContent = ({
 							trueSheetRef.current?.present();
 						}}
 					>
-						<IconDotsVertical size={20} strokeWidth={1.8} />
+						<Icon as={IconDotsVertical} size={20} />
 					</HeaderButton>
 				);
 			},

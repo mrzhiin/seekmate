@@ -144,6 +144,17 @@ jobs:
           java-version: 17
           cache: gradle
 
+      - &setup-cmake
+        name: Install Android SDK CMake
+        shell: bash
+        run: |
+          version=$(awk -F= '$1 == "android.cmakeVersion" { print $2; exit }' android/gradle.properties)
+          if [[ -n "$version" ]]; then
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "cmake;$version"
+            echo "CMAKE_VERSION=$version" >> "$GITHUB_ENV"
+            echo "$ANDROID_HOME/cmake/$version/bin" >> "$GITHUB_PATH"
+          fi
+
       - name: Build Android APK
         run: pnpm run build:android:apk
         env:
@@ -247,6 +258,8 @@ jobs:
           distribution: temurin
           java-version: 17
           cache: gradle
+
+      - *setup-cmake
 
       - name: Build Android AAB
         run: pnpm run build:android:aab

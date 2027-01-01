@@ -60,7 +60,7 @@ const Screen = () => {
 									navigation.navigate(ScreenName.Settings);
 								}}
 							>
-								<Icon as={IconSettings} size={20} />
+								<Icon as={IconSettings} size={24} />
 							</HeaderButton>
 						);
 					}}

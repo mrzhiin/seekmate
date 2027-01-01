@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import * as v from "valibot";
 import { useStore } from "zustand";
-import { nsClient } from "@/lib/http/client";
+import { nsJson } from "@/lib/http/client";
 import { userStore } from "@/store/userStore";
 
 const _demo = {
@@ -25,10 +25,7 @@ export const useNotificationQuery = () => {
 		enabled: Boolean(userId),
 		queryKey: ["api/notification/unread-count", userId],
 		queryFn: async ({ signal }) => {
-			const res = await nsClient("api/notification/unread-count", {
-				signal,
-			});
-			const resData: unknown = await res.json();
+			const resData = await nsJson("api/notification/unread-count", signal);
 			const result = v.safeParse(SuccessResSchema, resData);
 
 			if (result.success) {

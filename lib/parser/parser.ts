@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio/slim";
 import { safeParse } from "valibot";
-import type { PageData, Post, PostPageData } from "./types";
+import type { PageConfig, PageData, Post, PostPageData } from "./types";
 import {
 	PageConfigSchema,
 	PostPageConfigSchema,
@@ -35,11 +35,17 @@ function b64DecodeUnicode(str: string) {
 	);
 }
 
+// Explicit null means guest; a missing field is inconclusive.
+function viewerId({ user }: PageConfig) {
+	return user === null ? null : user?.member_id;
+}
+
 export function parsePageHtml(html: string): PageData {
 	const $ = cheerio.load(html);
 	const config = extractPageConfig($);
 
 	return {
+		viewerId: viewerId(config),
 		categories: config.allCategory.map((c) => ({
 			nameZh: c.cn_text,
 			slug: c.key,
@@ -62,6 +68,7 @@ export function parsePostPageHtml(html: string): PostPageData {
 	const actualComments = postData.comments;
 
 	return {
+		viewerId: viewerId(config),
 		id: postData.postId,
 		commentId: postBody?.commentId,
 		title: postData.title,
@@ -113,6 +120,10 @@ export function parsePostPageHtml(html: string): PostPageData {
 			pageSize: config.commmentPerPage,
 		},
 	};
+}
+
+export function parseViewerId(html: string) {
+	return viewerId(extractPageConfig(cheerio.load(html)));
 }
 
 export function extractPageConfig($: ReturnType<typeof cheerio.load>) {

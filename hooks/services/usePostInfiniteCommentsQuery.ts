@@ -1,7 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useStore } from "zustand";
-import { config } from "@/lib/config";
-import { nsClient } from "@/lib/http/client";
+import { nsPage } from "@/lib/http/client";
 import { parsePostPageHtml } from "@/lib/parser";
 import {
 	type PostInfiniteCommentsPage,
@@ -18,13 +17,11 @@ export const fetchPostCommentsPage = async ({
 	currentPage: number;
 	signal?: AbortSignal;
 }) => {
-	const res = await nsClient(`post-${postId}-${currentPage}`, {
-		baseURL: config.siteUrl,
+	const postPageJSONData = await nsPage(
+		`post-${postId}-${currentPage}`,
 		signal,
-	});
-
-	const htmlString = await res.text();
-	const postPageJSONData = parsePostPageHtml(htmlString);
+		parsePostPageHtml,
+	);
 
 	return {
 		id: postPageJSONData.id,

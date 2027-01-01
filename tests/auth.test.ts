@@ -9,7 +9,7 @@ for (const [status, expected] of [
 	[403, false],
 	[500, false],
 ] as const) {
-	test(`only session failures sign out: status ${status}`, () => {
+	test(`session verification hint: status ${status}`, () => {
 		assert.equal(
 			v.safeParse(ErrorUser401Schema, { status, success: false }).success,
 			expected,

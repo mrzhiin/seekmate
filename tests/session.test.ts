@@ -1,22 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import test, { type TestContext } from "node:test";
-import { runInNewContext } from "node:vm";
-import ts from "typescript";
 
-type Session = typeof import("@/lib/auth/sessionCommand");
-const source = ts.transpileModule(
-	readFileSync(
-		new URL("../lib/auth/sessionCommand.ts", import.meta.url),
-		"utf8",
-	),
-	{
-		compilerOptions: {
-			module: ts.ModuleKind.CommonJS,
-			target: ts.ScriptTarget.ES2022,
-		},
-	},
-).outputText;
+const require = createRequire(import.meta.url);
 
 function setup(t: TestContext) {
 	const state = {
@@ -34,31 +20,27 @@ function setup(t: TestContext) {
 	const removeCache = t.mock.fn(async () => {});
 	const clearQueries = t.mock.fn(() => {});
 	const resetData = t.mock.fn(() => {});
-	const dependencies: Record<string, unknown> = {
-		"react-native-nitro-cookies": {
-			__esModule: true,
-			default: { clearAll: clearCookies, flush: flushCookies },
-		},
-		"@/lib/query": {
+	t.mock.module(require.resolve("react-native-nitro-cookies"), {
+		exports: { default: { clearAll: clearCookies, flush: flushCookies } },
+	});
+	t.mock.module(require.resolve("@/lib/query"), {
+		exports: {
 			asyncStoragePersister: { removeClient: removeCache },
 			queryClient: { clear: clearQueries },
 		},
-		"@/store/userDataStore": {
-			userDataStore: { getState: () => ({ reset: resetData }) },
-		},
-		"@/store/userStore": { userStore: { getState: () => state } },
-	};
-	const exports = {} as Session;
-	runInNewContext(source, {
-		exports,
-		Error,
-		require: (name: string) => {
-			assert.ok(name in dependencies, `Unexpected import: ${name}`);
-			return dependencies[name];
-		},
 	});
+	t.mock.module(require.resolve("@/store/userDataStore"), {
+		exports: { userDataStore: { getState: () => ({ reset: resetData }) } },
+	});
+	t.mock.module(require.resolve("@/store/userStore"), {
+		exports: { userStore: { getState: () => state } },
+	});
+
+	// Load fresh module state after installing this test's mocks.
+	delete require.cache[require.resolve("@/lib/auth/sessionCommand")];
+	const session: typeof import("@/lib/auth/sessionCommand") = require("@/lib/auth/sessionCommand");
 	return {
-		...exports,
+		...session,
 		state,
 		clearCookies,
 		flushCookies,

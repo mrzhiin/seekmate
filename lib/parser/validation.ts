@@ -192,6 +192,7 @@ export const PaginationSchema = v.object({
 });
 
 export const PageSchema = v.object({
+	viewerId: v.nullish(v.number()),
 	categories: v.array(CategorySchema),
 	posts: v.array(PostSchema),
 	pagination: PaginationSchema,
@@ -211,6 +212,7 @@ export const CommentSchema = v.object({
 });
 
 export const PostPageSchema = v.object({
+	viewerId: v.nullish(v.number()),
 	id: v.number(),
 	commentId: v.nullish(v.number()),
 	title: v.string(),

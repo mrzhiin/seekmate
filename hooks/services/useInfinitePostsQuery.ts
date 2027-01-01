@@ -1,7 +1,6 @@
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { useStore } from "zustand";
-import { config } from "@/lib/config";
-import { nsClient } from "@/lib/http/client";
+import { nsPage } from "@/lib/http/client";
 import { parsePageHtml } from "@/lib/parser";
 import { userStore } from "@/store/userStore";
 
@@ -22,14 +21,11 @@ export const useInfinitePostsQuery = ({
 			if (pageParam.sortBy && !category) {
 				params.set("sortBy", pageParam.sortBy);
 			}
-			const res = await nsClient(
+			return nsPage(
 				`${category ? `categories/${category}/` : ""}page-${pageParam.currentPage}?${params}`,
-				{ baseURL: config.siteUrl, signal },
+				signal,
+				parsePageHtml,
 			);
-
-			const htmlString = await res.text();
-			const pageJSONData = parsePageHtml(htmlString);
-			return pageJSONData;
 		},
 		initialPageParam: { currentPage: 1, sortBy },
 		getNextPageParam: (lastPage, _, lastPageParam) => {
@@ -62,14 +58,7 @@ export const useSearchInfinitePostsQuery = ({
 				page: pageParam.currentPage.toString(),
 				q: keyword || "",
 			});
-			const res = await nsClient(`search?${params}`, {
-				baseURL: config.siteUrl,
-				signal,
-			});
-
-			const htmlString = await res.text();
-			const pageJSONData = parsePageHtml(htmlString);
-			return pageJSONData;
+			return nsPage(`search?${params}`, signal, parsePageHtml);
 		},
 		initialPageParam: { currentPage: 1 },
 		getNextPageParam: (lastPage, _, lastPageParam) => {

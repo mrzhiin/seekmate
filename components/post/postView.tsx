@@ -364,7 +364,7 @@ const PostViewContent = ({
 							trueSheetRef.current?.present();
 						}}
 					>
-						<Icon as={IconDotsVertical} size={20} />
+						<Icon as={IconDotsVertical} size={24} />
 					</HeaderButton>
 				);
 			},

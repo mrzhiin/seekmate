@@ -1,7 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import * as v from "valibot";
 import { useStore } from "zustand";
-import { nsClient } from "@/lib/http/client";
+import { nsJson } from "@/lib/http/client";
 import { userStore } from "@/store/userStore";
 
 const SuccessResSchema = v.object({
@@ -20,8 +20,7 @@ export const getAttendanceQueryOptions = (userId: number) => {
 	return {
 		queryKey: ["api/attendance/board?page=1", userId] as const,
 		queryFn: async ({ signal }: { signal: AbortSignal }) => {
-			const res = await nsClient("api/attendance/board?page=1", { signal });
-			const resData: unknown = await res.json();
+			const resData = await nsJson("api/attendance/board?page=1", signal);
 			const result = v.safeParse(SuccessResSchema, resData);
 
 			if (result.success) {

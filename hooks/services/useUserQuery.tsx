@@ -2,7 +2,7 @@ import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import dayjs from "dayjs";
 import PQueue from "p-queue";
 import * as v from "valibot";
-import { nsClient } from "@/lib/http/client";
+import { nsJson } from "@/lib/http/client";
 
 const queue = new PQueue({
 	concurrency: 2,
@@ -39,8 +39,7 @@ export const useUserSuspenseQuery = (uid: number) => {
 	const result = useSuspenseQuery({
 		queryKey: ["api/account/getInfo/", uid],
 		queryFn: async ({ signal }) => {
-			const res = await nsClient(`api/account/getInfo/${uid}`, { signal });
-			const resData: unknown = await res.json();
+			const resData = await nsJson(`api/account/getInfo/${uid}`, signal);
 			const result = v.safeParse(UserSuccessResSchema, resData);
 
 			if (!result.success) {
@@ -80,10 +79,7 @@ export const useRashUserQuery = (uid: number, enabled = true) => {
 		queryFn: ({ signal }) => {
 			return queue.add(
 				async () => {
-					const res = await nsClient(`api/account/getInfo/${uid}`, {
-						signal,
-					});
-					const resData: unknown = await res.json();
+					const resData = await nsJson(`api/account/getInfo/${uid}`, signal);
 					const result = v.safeParse(UserSuccessResSchema, resData);
 
 					if (!result.success) {

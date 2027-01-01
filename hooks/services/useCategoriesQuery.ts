@@ -1,7 +1,7 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import * as v from "valibot";
 import { useStore } from "zustand";
-import { nsClient } from "@/lib/http/client";
+import { nsJson } from "@/lib/http/client";
 import { userStore } from "@/store/userStore";
 
 const SuccessResSchema = v.object({
@@ -19,8 +19,7 @@ export const useCategoriesQuery = () => {
 	const result = useQuery({
 		queryKey: ["api/content/list-categories", userId],
 		queryFn: async ({ signal }) => {
-			const res = await nsClient("api/content/list-categories", { signal });
-			const resData: unknown = await res.json();
+			const resData = await nsJson("api/content/list-categories", signal);
 			const result = v.safeParse(SuccessResSchema, resData);
 
 			if (result.success) {
@@ -46,8 +45,7 @@ export const useCategoriesSuspenseQuery = () => {
 	const result = useSuspenseQuery({
 		queryKey: ["api/content/list-categories", userId],
 		queryFn: async ({ signal }) => {
-			const res = await nsClient("api/content/list-categories", { signal });
-			const resData: unknown = await res.json();
+			const resData = await nsJson("api/content/list-categories", signal);
 			const result = v.safeParse(SuccessResSchema, resData);
 
 			if (result.success) {

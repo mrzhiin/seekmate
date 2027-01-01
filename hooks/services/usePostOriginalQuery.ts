@@ -1,8 +1,7 @@
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo } from "react";
 import { useStore } from "zustand";
-import { config } from "@/lib/config";
-import { nsClient } from "@/lib/http/client";
+import { nsPage } from "@/lib/http/client";
 import { parsePostPageHtml } from "@/lib/parser";
 import {
 	postInfiniteCommentsQueryKey,
@@ -25,13 +24,11 @@ export const usePostOriginalQuery = ({ postId }: { postId: number }) => {
 		enabled: Boolean(postId),
 		queryKey,
 		queryFn: async ({ signal }) => {
-			const res = await nsClient(`post-${postId}-1`, {
-				baseURL: config.siteUrl,
+			const postPageJSONData = await nsPage(
+				`post-${postId}-1`,
 				signal,
-			});
-
-			const htmlString = await res.text();
-			const postPageJSONData = parsePostPageHtml(htmlString);
+				parsePostPageHtml,
+			);
 			if (!signal.aborted && userStore.getState().id === userId) {
 				syncPostCommentsFirstPage(
 					queryClient,

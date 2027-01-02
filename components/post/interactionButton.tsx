@@ -1,7 +1,7 @@
 import IconBookmark from "@tabler/icons-react-native/IconBookmark";
 import IconMeat from "@tabler/icons-react-native/IconMeat";
 import IconThumbUp from "@tabler/icons-react-native/IconThumbUp";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import Animated, {
 	useAnimatedStyle,
 	useSharedValue,
@@ -45,9 +45,10 @@ export const InteractionButton = ({
 	interactive: boolean;
 	toggleable?: boolean;
 	size?: "sm" | "md";
-	onPress: () => void;
+	onPress: () => Promise<void>;
 }) => {
 	const scale = useSharedValue(1);
+	const inFlight = useRef<{ key: typeof resetKey } | null>(null);
 
 	useEffect(() => {
 		void resetKey;
@@ -77,13 +78,24 @@ export const InteractionButton = ({
 			hitSlop={isMd ? 4 : 6}
 			className={`min-w-12 flex-row items-center gap-1.5 ${isMd ? "h-9" : "h-9"} ${pending ? "opacity-75" : ""}`}
 			disabled={disabled}
-			onPress={() => {
+			onPress={async () => {
+				if (disabled || (inFlight.current && inFlight.current.key === resetKey))
+					return;
+
+				const task = { key: resetKey };
+
+				inFlight.current = task;
 				scale.value = withSequence(
 					withTiming(0.82, { duration: 70 }),
 					withSpring(1.2, { damping: 12, stiffness: 320 }),
 					withSpring(1, { damping: 14, stiffness: 260 }),
 				);
-				onPress();
+
+				try {
+					await onPress();
+				} finally {
+					if (inFlight.current === task) inFlight.current = null;
+				}
 			}}
 		>
 			<Animated.View style={animatedIconStyle}>

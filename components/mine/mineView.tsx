@@ -11,7 +11,6 @@ import {
 } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { useStore } from "zustand";
 import { Avatar } from "@/components/avatar";
 import { Attendance } from "@/components/mine/attendance";
 import { Notification } from "@/components/mine/notification";
@@ -21,9 +20,9 @@ import { Pressable } from "@/components/pressable";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
 import { useUserSuspenseQuery } from "@/hooks/services/useUserQuery";
+import { useUserId } from "@/hooks/useSession";
 import { config } from "@/lib/config";
 import { ScreenName } from "@/stack/screenName";
-import { userStore } from "@/store/userStore";
 
 type MineRefreshContextValue = {
 	registerRefresh: (refresh: () => Promise<unknown> | unknown) => void;
@@ -49,7 +48,7 @@ export const MineView = ({
 	const { data, refetch } = useUserSuspenseQuery(uid);
 	const navigation = useNavigation();
 	const { t } = useTranslation();
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 	const refreshSetRef = useRef(new Set<() => Promise<unknown> | unknown>());
 
 	const goWebview = (hash: string) => {

@@ -14,8 +14,7 @@ import {
 	type Image as NitroLoadedImage,
 	useImage,
 } from "react-native-nitro-image";
-import { useStore } from "zustand";
-import { userStore } from "@/store/userStore";
+import { useUserId } from "@/hooks/useSession";
 import { type CachedImage, invalidateCache } from "./cache";
 import {
 	clearDiskCache,
@@ -66,7 +65,7 @@ const useCachedImageSource = (
 	source: ImageProps["source"],
 	onError?: (error: Error) => void,
 ) => {
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 	const normalized = useMemo(() => normalizeSource(source), [source]);
 	const remote =
 		normalized &&

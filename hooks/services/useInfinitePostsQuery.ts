@@ -1,8 +1,6 @@
+import { getPosts, type PageData, searchPosts } from "@seekmate/native";
 import { useInfiniteQuery } from "@tanstack/react-query";
-import { useStore } from "zustand";
-import { nsPage } from "@/lib/http/client";
-import { parsePageHtml } from "@/lib/parser";
-import { userStore } from "@/store/userStore";
+import { useUserId } from "@/hooks/useSession";
 
 export const useInfinitePostsQuery = ({
 	sortBy = "postTime",
@@ -11,26 +9,20 @@ export const useInfinitePostsQuery = ({
 	sortBy?: "replyTime" | "postTime";
 	category?: string;
 }) => {
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 	const queryKey = ["posts", "infinite", userId, sortBy, category] as const;
 
 	const result = useInfiniteQuery({
 		queryKey,
-		queryFn: async ({ pageParam, signal }) => {
-			const params = new URLSearchParams();
-			if (pageParam.sortBy && !category) {
-				params.set("sortBy", pageParam.sortBy);
-			}
-			return nsPage(
-				`${category ? `categories/${category}/` : ""}page-${pageParam.currentPage}?${params}`,
+		queryFn: ({ pageParam, signal }): Promise<PageData> =>
+			getPosts(
+				{ currentPage: pageParam.currentPage, sortBy, category },
 				signal,
-				parsePageHtml,
-			);
-		},
-		initialPageParam: { currentPage: 1, sortBy },
+			),
+		initialPageParam: { currentPage: 1 },
 		getNextPageParam: (lastPage, _, lastPageParam) => {
 			if (lastPage.pagination.hasNext) {
-				return { currentPage: lastPageParam.currentPage + 1, sortBy };
+				return { currentPage: lastPageParam.currentPage + 1 };
 			}
 			return undefined;
 		},
@@ -47,19 +39,14 @@ export const useSearchInfinitePostsQuery = ({
 }: {
 	keyword?: string;
 }) => {
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 	const queryKey = ["search", keyword, userId] as const;
 	const result = useInfiniteQuery({
 		enabled: Boolean(keyword),
 		retry: false,
 		queryKey,
-		queryFn: async ({ pageParam, signal }) => {
-			const params = new URLSearchParams({
-				page: pageParam.currentPage.toString(),
-				q: keyword || "",
-			});
-			return nsPage(`search?${params}`, signal, parsePageHtml);
-		},
+		queryFn: ({ pageParam, signal }) =>
+			searchPosts(keyword ?? "", pageParam.currentPage, signal),
 		initialPageParam: { currentPage: 1 },
 		getNextPageParam: (lastPage, _, lastPageParam) => {
 			if (lastPage.pagination.hasNext) {

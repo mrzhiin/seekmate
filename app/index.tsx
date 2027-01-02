@@ -11,13 +11,13 @@ import {
 import { Sentry } from "@/lib/sentry";
 import { Toaster } from "@/lib/toast";
 import { RootStackComponent } from "@/stack/rootStack";
+import { AutoCheckIn } from "@/state/autoCheckIn";
 import { CategoriesProvider } from "@/state/categories";
 import { LocalizationProvider } from "@/state/localization";
 import { NavigationProvider } from "@/state/navigation";
 import { QueryProvider } from "@/state/query";
 import { SessionProvider } from "@/state/session";
 import { ThemeProvider } from "@/state/theme";
-import { WebServiceProvider } from "@/state/web";
 
 export const App = Sentry.wrap(() => {
 	return (
@@ -31,18 +31,17 @@ export const App = Sentry.wrap(() => {
 									<SessionProvider>
 										<QueryProvider>
 											<CategoriesProvider />
-											<WebServiceProvider>
-												{/* TODO: Bug? */}
-												<View
-													style={{
-														display: "none",
-													}}
-												/>
-												<NavigationProvider>
-													<RootStackComponent />
-												</NavigationProvider>
-												<Toaster />
-											</WebServiceProvider>
+											{/* TODO: Bug? */}
+											<View
+												style={{
+													display: "none",
+												}}
+											/>
+											<NavigationProvider>
+												<RootStackComponent />
+											</NavigationProvider>
+											<Toaster />
+											<AutoCheckIn />
 										</QueryProvider>
 									</SessionProvider>
 								</ThemeProvider>

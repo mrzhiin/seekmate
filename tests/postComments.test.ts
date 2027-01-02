@@ -1,17 +1,38 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import { createRequire } from "node:module";
+import test, { mock } from "node:test";
 import {
 	InfiniteQueryObserver,
 	QueryClient,
 	QueryObserver,
 } from "@tanstack/react-query";
-import {
-	type PostCommentsData,
-	type PostInfiniteCommentsPage,
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import type { PostInfiniteCommentsPage } from "@/hooks/services/usePostInfiniteCommentsQuery";
+
+const require = createRequire(import.meta.url);
+// Load the provider and the hook from the same React Query module instance.
+const {
+	QueryClientProvider,
+}: typeof import("@tanstack/react-query") = require("@tanstack/react-query");
+type FetchPage = (
+	currentPage: number,
+	signal: AbortSignal,
+) => Promise<PostInfiniteCommentsPage>;
+let fetchPage: FetchPage;
+function getPost(postId: number, currentPage: number, signal: AbortSignal) {
+	assert.equal(postId, 1);
+	return fetchPage(currentPage, signal);
+}
+mock.module(require.resolve("@seekmate/native"), { exports: { getPost } });
+mock.module(require.resolve("@/hooks/useSession"), {
+	exports: { useUserId: () => 42 },
+});
+const {
 	postInfiniteCommentsQueryKey,
-	refreshPostCommentsTail,
 	syncPostCommentsFirstPage,
-} from "@/lib/query/postComments";
+	usePostInfiniteCommentsQuery,
+}: typeof import("@/hooks/services/usePostInfiniteCommentsQuery") = require("@/hooks/services/usePostInfiniteCommentsQuery");
 
 const key = postInfiniteCommentsQueryKey(1, 42);
 const originalKey = ["post", 1, "original", 42];
@@ -51,7 +72,8 @@ const page = (
 		pageSize: 20,
 	},
 });
-const data = (...pages: PostInfiniteCommentsPage[]): PostCommentsData => ({
+type PostCommentsData = ReturnType<typeof data>;
+const data = (...pages: PostInfiniteCommentsPage[]) => ({
 	pages,
 	pageParams: pages.map((page) => ({
 		currentPage: page.pagination.currentPage,
@@ -61,6 +83,36 @@ const createClient = () =>
 	new QueryClient({
 		defaultOptions: { queries: { retry: false, gcTime: Infinity } },
 	});
+
+function Comments({
+	capture,
+}: {
+	capture: (refresh: () => Promise<void>) => void;
+}) {
+	const { refreshLastPage } = usePostInfiniteCommentsQuery({
+		postId: 1,
+		initialPage: page(1),
+	});
+	capture(refreshLastPage);
+	return null;
+}
+
+function refreshLastPage(client: QueryClient, fetch: FetchPage) {
+	fetchPage = fetch;
+	let refresh!: () => Promise<void>;
+	renderToStaticMarkup(
+		createElement(
+			QueryClientProvider,
+			{ client },
+			createElement(Comments, {
+				capture: (fn) => {
+					refresh = fn;
+				},
+			}),
+		),
+	);
+	return refresh();
+}
 
 // Same mount sequence as the post screen: cached original, comments, then background original refresh.
 test("reuse the initial page without a request, then sync it on reopening", async (t) => {
@@ -178,7 +230,7 @@ for (const scenario of [
 		t.after(() => client.clear());
 		client.setQueryData(key, data(page(1, scenario.oldTotal)));
 		const calls: number[] = [];
-		await refreshPostCommentsTail(client, key, async (currentPage, signal) => {
+		await refreshLastPage(client, async (currentPage, signal) => {
 			assert.equal(signal.aborted, false);
 			calls.push(currentPage);
 			return page(currentPage, scenario.newTotal);
@@ -203,7 +255,7 @@ test("tail refresh keeps earlier pages", async (t) => {
 	client.setQueryData(key, data(page(1, 2), page(2)));
 	const first = client.getQueryData<PostCommentsData>(key)?.pages[0];
 	const calls: number[] = [];
-	await refreshPostCommentsTail(client, key, async (currentPage) => {
+	await refreshLastPage(client, async (currentPage) => {
 		calls.push(currentPage);
 		return page(currentPage, 3);
 	});
@@ -216,7 +268,7 @@ test("failed next-page refresh preserves loaded data and enables normal paginati
 	t.after(() => client.clear());
 	client.setQueryData(key, data(page(1)));
 	await assert.rejects(
-		refreshPostCommentsTail(client, key, async (currentPage) => {
+		refreshLastPage(client, async (currentPage) => {
 			if (currentPage === 2) throw new Error("offline");
 			return page(1, 2);
 		}),
@@ -238,7 +290,7 @@ for (const phase of [1, 2]) {
 				change === "pagination"
 					? data(page(1, 3), page(2, 3))
 					: data(page(1, 5));
-			await refreshPostCommentsTail(client, key, async (currentPage) => {
+			await refreshLastPage(client, async (currentPage) => {
 				if (currentPage === phase) {
 					if (change === "clear")
 						client.removeQueries({ queryKey: key, exact: true });

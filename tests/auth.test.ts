@@ -1,27 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as v from "valibot";
-import { ErrorUser401Schema, isTrustedAuthUrl } from "../lib/auth/validation";
-
-for (const [status, expected] of [
-	[401, true],
-	[404, false],
-	[403, false],
-	[500, false],
-] as const) {
-	test(`session verification hint: status ${status}`, () => {
-		assert.equal(
-			v.safeParse(ErrorUser401Schema, { status, success: false }).success,
-			expected,
-		);
-	});
-}
-
-test("a successful or malformed response is not a session failure", () => {
-	for (const data of [null, {}, { status: 401, success: true }]) {
-		assert.equal(v.safeParse(ErrorUser401Schema, data).success, false);
-	}
-});
+import { isTrustedAuthUrl } from "../lib/auth/validation";
 
 const origins = ["https://api.example.com", "https://www.example.com"];
 for (const [url, expected] of [

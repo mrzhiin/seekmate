@@ -1,5 +1,6 @@
 {
 	"common": {
+		"writeUnknown": "网络中断，提交结果未知，请刷新确认后再决定是否重试。",
 		"appName": "SeekMate",
 		"confirm": "确认",
 		"cancel": "取消",
@@ -10,8 +11,10 @@
 		"close": "关闭预览"
 	},
 	"auth": {
+		"verificationRequired": "请打开「我的 → 未读数」完成站点验证，再手动重试。",
 		"title": "登录",
 		"signingIn": "正在登录",
+		"mismatch": "网页当前登录的是另一个账号（UID {{id}}），是否切换到此账号？",
 		"sessionFailed": "登录初始化失败，请重试。",
 		"signInPrompt": {
 			"welcome": "欢迎使用",
@@ -137,6 +140,9 @@
 			"poster": "楼主"
 		},
 		"interaction": {
+			"selfUpvote": "不能给自己的帖子或回复点赞",
+			"upvoteQuota": "近 24 小时内的点赞数不能超过评论数",
+			"upvoteAuth": "点赞未通过身份验证，请检查登录状态",
 			"failed": "操作未确认，请刷新后重试"
 		},
 		"actions": {

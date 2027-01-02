@@ -1,25 +1,18 @@
+import { blockMember } from "@seekmate/native";
 import IconBan from "@tabler/icons-react-native/IconBan";
 import IconExternalLink from "@tabler/icons-react-native/IconExternalLink";
 import { Image } from "expo-image";
 import * as Linking from "expo-linking";
-import {
-	memo,
-	type Ref,
-	useCallback,
-	useContext,
-	useMemo,
-	useRef,
-} from "react";
+import { memo, type Ref, useCallback, useMemo, useRef } from "react";
 import { useTranslation } from "react-i18next";
-import { View } from "react-native";
-import { useStore } from "zustand";
+import { Alert, View } from "react-native";
 import { Text } from "@/components/ui/text";
 import { useRashUserQuery } from "@/hooks/services/useUserQuery";
+import { useUserId } from "@/hooks/useSession";
+import { getSessionSignal } from "@/lib/auth/session";
 import { config } from "@/lib/config";
 import { toast } from "@/lib/toast";
-import { WebServiceContext } from "@/state/web";
-import { createBanScript } from "@/state/web/scripts";
-import { userStore } from "@/store/userStore";
+import { isCancelledWrite, showWriteError } from "@/lib/toast/write";
 import { UserItem } from "../post/userItem";
 import { Pressable } from "../pressable";
 import { TrueSheetMenu } from "../trueSheet";
@@ -33,9 +26,40 @@ export const AvatarMenu = ({
 }) => {
 	const user = useRashUserQuery(uid || 0, Boolean(uid));
 	const { t } = useTranslation();
-	const webServiceContext = useContext(WebServiceContext);
 	const isBlockingRef = useRef(false);
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
+
+	const confirmBlock = () => {
+		const signal = getSessionSignal();
+		const name = user.data?.name;
+
+		if (signal.aborted || isBlockingRef.current) return;
+		if (!name) {
+			toast.error(t("avatar.block.failed"));
+			return;
+		}
+
+		Alert.alert(t("avatar.menu.blockUser"), name, [
+			{ text: t("common.cancel"), style: "cancel" },
+			{
+				text: t("common.confirm"),
+				style: "destructive",
+				onPress: async () => {
+					if (signal.aborted || isBlockingRef.current) return;
+					isBlockingRef.current = true;
+					try {
+						await blockMember(name, signal);
+						if (!signal.aborted) toast.success(t("avatar.block.success"));
+					} catch (error) {
+						if (!isCancelledWrite(error, signal))
+							showWriteError(error, t("avatar.block.failed"));
+					} finally {
+						isBlockingRef.current = false;
+					}
+				},
+			},
+		]);
+	};
 
 	return (
 		<TrueSheetMenu
@@ -46,32 +70,7 @@ export const AvatarMenu = ({
 							key: "ban",
 							icon: IconBan,
 							label: t("avatar.menu.blockUser"),
-							onPress: async () => {
-								if (user.data?.name && !isBlockingRef.current) {
-									isBlockingRef.current = true;
-									webServiceContext
-										.run(
-											createBanScript({
-												block_member_name: user.data.name,
-											}),
-										)
-										?.then((res) => {
-											if (res?.success) {
-												toast.success(t("avatar.block.success"));
-											} else {
-												toast.error(t("avatar.block.failed"));
-											}
-										})
-										.catch((_) => {
-											toast.error(t("avatar.block.failed"));
-										})
-										.finally(() => {
-											isBlockingRef.current = false;
-										});
-								} else {
-									toast.error(t("avatar.block.failed"));
-								}
-							},
+							onPress: confirmBlock,
 						}
 					: null,
 				{

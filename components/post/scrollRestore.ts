@@ -1,5 +1,5 @@
+import type { Comment, PostPageData } from "@seekmate/native";
 import type { PostScrollPosition } from "@/components/post/scrollMemory";
-import type { Comment, PostPageData } from "@/lib/parser";
 
 export function getPostScrollRestore(
 	saved: PostScrollPosition | undefined,

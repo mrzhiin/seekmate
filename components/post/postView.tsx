@@ -6,6 +6,7 @@ import type { LegendListRef } from "@legendapp/list/react-native";
 import { useObservable } from "@legendapp/state/react";
 import { HeaderButton } from "@react-navigation/elements";
 import { useNavigation } from "@react-navigation/native";
+import type { Comment as CommentType, PostPageData } from "@seekmate/native";
 import IconDotsVertical from "@tabler/icons-react-native/IconDotsVertical";
 import IconExternalLink from "@tabler/icons-react-native/IconExternalLink";
 import { useQueryClient } from "@tanstack/react-query";
@@ -25,7 +26,6 @@ import {
 	KeyboardStickyView,
 } from "react-native-keyboard-controller";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useStore } from "zustand";
 import { AvatarMenu } from "@/components/avatar";
 import { BackPrevent } from "@/components/backPrevent";
 import { ErrorFallback } from "@/components/errorFallback";
@@ -42,20 +42,15 @@ import { getPostScrollRestore } from "@/components/post/scrollRestore";
 import { Spinner } from "@/components/spinner";
 import { TrueSheetMenu } from "@/components/trueSheet";
 import {
-	fetchPostCommentsPage,
+	postInfiniteCommentsQueryKey,
 	usePostInfiniteCommentsQuery,
 } from "@/hooks/services/usePostInfiniteCommentsQuery";
 import { usePostOriginalQueryKey } from "@/hooks/services/usePostOriginalQuery";
 import { useRefresh } from "@/hooks/useRefresh";
+import { useUserId } from "@/hooks/useSession";
 import { config } from "@/lib/config";
-import type { Comment as CommentType, PostPageData } from "@/lib/parser";
-import {
-	postInfiniteCommentsQueryKey,
-	refreshPostCommentsTail,
-} from "@/lib/query/postComments";
 import { Sentry } from "@/lib/sentry";
 import { longToastOptions, toast } from "@/lib/toast";
-import { userStore } from "@/store/userStore";
 import { Icon } from "../ui/icon";
 
 type PostViewProps = {
@@ -67,11 +62,11 @@ type PostComment = CommentType & { currentPage: number; postId: number };
 
 export const PostView = ({ id, postData }: PostViewProps) => {
 	const [savedPosition] = useState(() => getPostScrollPosition(id));
-	const commentsQuery = usePostInfiniteCommentsQuery({
+	const commentPages = usePostInfiniteCommentsQuery({
 		postId: id,
 		initialPage: postData,
 	});
-	const { data, fetchNextPage, isFetching, isError } = commentsQuery;
+	const { data, fetchNextPage, isFetching, isError } = commentPages.query;
 
 	const comments = useMemo(() => {
 		const items = data.pages.flatMap((page) =>
@@ -111,10 +106,10 @@ export const PostView = ({ id, postData }: PostViewProps) => {
 			return (
 				<ErrorFallback
 					onReset={() => {
-						if (commentsQuery.isFetchNextPageError) {
+						if (commentPages.query.isFetchNextPageError) {
 							void fetchNextPage({ cancelRefetch: false });
 						} else {
-							void commentsQuery.refetch();
+							void commentPages.query.refetch();
 						}
 					}}
 				/>
@@ -133,7 +128,7 @@ export const PostView = ({ id, postData }: PostViewProps) => {
 			id={id}
 			postData={postData}
 			comments={comments}
-			commentsQuery={commentsQuery}
+			commentPages={commentPages}
 			initialScroll={initialScroll}
 		/>
 	);
@@ -143,15 +138,15 @@ const PostViewContent = ({
 	id,
 	postData,
 	comments,
-	commentsQuery,
+	commentPages,
 	initialScroll,
 }: PostViewProps & {
 	comments: PostComment[];
-	commentsQuery: ReturnType<typeof usePostInfiniteCommentsQuery>;
+	commentPages: ReturnType<typeof usePostInfiniteCommentsQuery>;
 	initialScroll: ReturnType<typeof getPostScrollRestore>;
 }) => {
 	const navigation = useNavigation();
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 	const [currentAvatarUid, setCurrentAvatarUid] = useState<
 		number | undefined
 	>();
@@ -185,7 +180,7 @@ const PostViewContent = ({
 		isFetching,
 		isError,
 		isFetchNextPageError,
-	} = commentsQuery;
+	} = commentPages.query;
 	const originalQueryKey = usePostOriginalQueryKey({ postId: id });
 
 	const refreshFirstPage = useCallback(async () => {
@@ -250,20 +245,14 @@ const PostViewContent = ({
 		[commentsById$, handleAvatarPress, postData.author.uid, id],
 	);
 
-	const refreshLastCommentsPage = useCallback(async () => {
-		const queryKey = postInfiniteCommentsQueryKey(id, userId);
+	const refreshLastCommentsPage = async () => {
 		try {
-			await refreshPostCommentsTail(
-				queryClient,
-				queryKey,
-				(currentPage, signal) =>
-					fetchPostCommentsPage({ postId: id, currentPage, signal }),
-			);
+			await commentPages.refreshLastPage();
 		} catch (error) {
 			Sentry.captureException(error);
 			toast.error(t("errorFallback.message"), longToastOptions);
 		}
-	}, [id, userId, queryClient, t]);
+	};
 
 	useEffect(() => {
 		let stateRead = false;

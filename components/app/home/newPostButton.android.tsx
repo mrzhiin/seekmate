@@ -7,10 +7,9 @@ import { clip, Shapes } from "@expo/ui/jetpack-compose/modifiers";
 import { useNavigation } from "@react-navigation/native";
 import IconFilePlus from "@tabler/icons-react-native/IconFilePlus";
 import { useResolveClassNames } from "uniwind";
-import { useStore } from "zustand";
+import { useUserId } from "@/hooks/useSession";
 import { useCSSVariableString } from "@/hooks/useStyle";
 import { ScreenName } from "@/stack/screenName";
-import { userStore } from "@/store/userStore";
 
 export const NewPostButton = () => {
 	const navigation = useNavigation(ScreenName.Home);
@@ -19,7 +18,7 @@ export const NewPostButton = () => {
 	const primaryForegroundColor = useCSSVariableString(
 		"--color-primary-foreground",
 	);
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 
 	if (!userId) {
 		return null;

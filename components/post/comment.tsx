@@ -1,20 +1,22 @@
 import { batch, type Observable } from "@legendapp/state";
 import { observer, useValue } from "@legendapp/state/react";
+import {
+	appreciate,
+	type Comment as CommentType,
+	upvote,
+} from "@seekmate/native";
 import IconMessageCircle from "@tabler/icons-react-native/IconMessageCircle";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime.js";
-import { useContext, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { useStore } from "zustand";
 import { Icon } from "@/components/ui/icon";
 import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
-import type { Comment as CommentType } from "@/lib/parser";
-import { toast } from "@/lib/toast";
-import { WebServiceContext } from "@/state/web";
-import { createAppreciatScript, createUpvoteScript } from "@/state/web/scripts";
-import { userStore } from "@/store/userStore";
+import { useUserId } from "@/hooks/useSession";
+import { getSessionSignal } from "@/lib/auth/session";
+import { isCancelledWrite, showWriteError } from "@/lib/toast/write";
 import { Avatar } from "../avatar";
 import { ContentView } from "./contentView";
 import { InteractionButton } from "./interactionButton";
@@ -30,8 +32,7 @@ export const Comment = observer(
 	}) => {
 		const { t } = useTranslation();
 		const item$ = props.item$;
-		const webServiceContext = useContext(WebServiceContext);
-		const userId = useStore(userStore, (s) => s.id);
+		const userId = useUserId();
 		const [pendingUpvoteId, setPendingUpvoteId] = useState<number | null>(null);
 		const [pendingAppreciateId, setPendingAppreciateId] = useState<
 			number | null
@@ -60,6 +61,9 @@ export const Comment = observer(
 		}, [createdAt]);
 
 		const handleUpvote = async () => {
+			const signal = getSessionSignal();
+
+			if (signal.aborted) return;
 			if (
 				userId == null ||
 				commentId == null ||
@@ -86,13 +90,9 @@ export const Comment = observer(
 			setPendingUpvoteId(targetCommentId);
 
 			try {
-				await webServiceContext.run(
-					createUpvoteScript({
-						commentId: targetCommentId,
-						action: "add",
-					}),
-				);
-			} catch {
+				await upvote(targetCommentId, signal);
+			} catch (error) {
+				if (isCancelledWrite(error, signal)) return;
 				if (targetItem$.id.peek() === targetCommentId) {
 					batch(() => {
 						if (!targetItem$.interactions.isUpvoted.peek()) {
@@ -105,13 +105,17 @@ export const Comment = observer(
 						);
 					});
 				}
-				toast.error(t("post.interaction.failed"));
+
+				showWriteError(error, t("post.interaction.failed"));
 			} finally {
 				setPendingUpvoteId((prev) => (prev === targetCommentId ? null : prev));
 			}
 		};
 
 		const handleAppreciate = async () => {
+			const signal = getSessionSignal();
+
+			if (signal.aborted) return;
 			if (
 				userId == null ||
 				commentId == null ||
@@ -138,13 +142,9 @@ export const Comment = observer(
 			setPendingAppreciateId(targetCommentId);
 
 			try {
-				await webServiceContext.run(
-					createAppreciatScript({
-						commentId: targetCommentId,
-						action: "add",
-					}),
-				);
-			} catch {
+				await appreciate(targetCommentId, signal);
+			} catch (error) {
+				if (isCancelledWrite(error, signal)) return;
 				if (targetItem$.id.peek() === targetCommentId) {
 					batch(() => {
 						if (!targetItem$.interactions.isAppreciated.peek()) {
@@ -160,7 +160,8 @@ export const Comment = observer(
 						);
 					});
 				}
-				toast.error(t("post.interaction.failed"));
+
+				showWriteError(error, t("post.interaction.failed"));
 			} finally {
 				setPendingAppreciateId((prev) =>
 					prev === targetCommentId ? null : prev,
@@ -225,9 +226,7 @@ export const Comment = observer(
 							pending={isUpvotedPending}
 							tone="primary"
 							interactive={canInteract}
-							onPress={() => {
-								void handleUpvote();
-							}}
+							onPress={handleUpvote}
 						/>
 						<InteractionButton
 							resetKey={commentId}
@@ -237,9 +236,7 @@ export const Comment = observer(
 							pending={isAppreciatedPending}
 							tone="amber"
 							interactive={canInteract}
-							onPress={() => {
-								void handleAppreciate();
-							}}
+							onPress={handleAppreciate}
 						/>
 					</View>
 					{userId ? (

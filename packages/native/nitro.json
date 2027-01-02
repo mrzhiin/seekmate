@@ -1,0 +1,17 @@
+{
+	"cxxNamespace": ["seekmate"],
+	"ios": { "iosModuleName": "SeekMateNative" },
+	"android": {
+		"androidNamespace": ["seekmate"],
+		"androidCxxLibName": "SeekMateNative"
+	},
+	"autolinking": {
+		"SeekMate": {
+			"android": {
+				"language": "c++",
+				"implementationClassName": "HybridSeekMate"
+			}
+		}
+	},
+	"ignorePaths": ["**/node_modules", "**/.local", "**/rust", "**/android"]
+}

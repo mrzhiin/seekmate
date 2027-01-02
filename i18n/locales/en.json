@@ -1,5 +1,6 @@
 {
 	"common": {
+		"writeUnknown": "Connection lost. Refresh to check whether the change went through before retrying.",
 		"appName": "SeekMate",
 		"confirm": "Confirm",
 		"cancel": "Cancel",
@@ -10,8 +11,10 @@
 		"close": "Close preview"
 	},
 	"auth": {
+		"verificationRequired": "Open Mine → Unread to complete site verification, then retry manually.",
 		"title": "Log in",
 		"signingIn": "Logging",
+		"mismatch": "The website is signed in as a different account (UID {{id}}). Switch to this account?",
 		"sessionFailed": "Could not initialize the login session. Please retry.",
 		"signInPrompt": {
 			"welcome": "Welcome",
@@ -137,6 +140,9 @@
 			"poster": "Original poster"
 		},
 		"interaction": {
+			"selfUpvote": "You can’t upvote your own post or reply.",
+			"upvoteQuota": "In 24 hours, you can’t upvote more times than you comment.",
+			"upvoteAuth": "Couldn’t verify your identity for this upvote. Check your sign-in status.",
 			"failed": "Operation not confirmed. Refresh before retrying."
 		},
 		"actions": {

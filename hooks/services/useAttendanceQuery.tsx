@@ -1,56 +1,17 @@
+import { getAttendance } from "@seekmate/native";
 import { useQuery } from "@tanstack/react-query";
-import * as v from "valibot";
-import { useStore } from "zustand";
-import { nsJson } from "@/lib/http/client";
-import { userStore } from "@/store/userStore";
+import { useUserId } from "@/hooks/useSession";
 
-const SuccessResSchema = v.object({
-	record: v.nullish(
-		v.object({
-			id: v.number(),
-			member_id: v.number(),
-			day_id: v.number(),
-			gain: v.number(),
-			created_at: v.string(),
-		}),
-	),
+export const getAttendanceQueryOptions = (userId: number | undefined) => ({
+	queryKey: ["api/attendance/board?page=1", userId] as const,
+	queryFn: ({ signal }: { signal: AbortSignal }) =>
+		userId ? getAttendance(signal) : null,
 });
 
-export const getAttendanceQueryOptions = (userId: number) => {
-	return {
-		queryKey: ["api/attendance/board?page=1", userId] as const,
-		queryFn: async ({ signal }: { signal: AbortSignal }) => {
-			const resData = await nsJson("api/attendance/board?page=1", signal);
-			const result = v.safeParse(SuccessResSchema, resData);
-
-			if (result.success) {
-				const data = result.output;
-
-				if (data.record) {
-					return {
-						coins: data.record?.gain,
-					};
-				} else {
-					return null;
-				}
-			} else {
-				throw new Error("API fail");
-			}
-		},
-	};
-};
-
 export const useAttendanceQuery = () => {
-	const userId = useStore(userStore, (s) => s.id);
-	const result = useQuery({
-		...(userId
-			? getAttendanceQueryOptions(userId)
-			: {
-					queryKey: ["api/attendance/board?page=1", userId] as const,
-					queryFn: async () => null,
-				}),
+	const userId = useUserId();
+	return useQuery({
+		...getAttendanceQueryOptions(userId),
 		enabled: Boolean(userId),
 	});
-
-	return result;
 };

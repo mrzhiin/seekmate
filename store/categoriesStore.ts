@@ -1,15 +1,18 @@
+import type { Category } from "@seekmate/native";
 import { generateKeyBetween } from "jittered-fractional-indexing";
 import * as v from "valibot";
 import { createStore } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
-import type { Category } from "@/lib/parser/types";
-import { CategorySchema } from "@/lib/parser/validation";
 import { StorageKey } from "@/lib/storage";
 import { createCustomStorage } from "./util";
 
-const PinnedCategorySchema = v.object({
+const CategorySchema = v.object({
 	nameZh: v.string(),
 	slug: v.pipe(v.string(), v.trim(), v.nonEmpty()),
+});
+
+const PinnedCategorySchema = v.object({
+	...CategorySchema.entries,
 	sort: v.pipe(v.string(), v.trim(), v.nonEmpty()),
 });
 

@@ -1,0 +1,93 @@
+{
+	"user": null,
+	"allCategory": [],
+	"commmentPerPage": 20,
+	"enableCustomedStyle": false,
+	"postData": {
+		"category": "general",
+		"categoryWord": "日常",
+		"categoryLink": "/categories/general",
+		"postId": 123,
+		"postPage": 1,
+		"rank": 0,
+		"title": "中文 😀",
+		"views": "30",
+		"postPageCount": 2,
+		"collectionCount": 8,
+		"collected": true,
+		"op": {
+			"uid": 42,
+			"name": "Alice"
+		},
+		"locked": 0,
+		"award": 0,
+		"comments": [
+			{
+				"commentId": 11,
+				"hot": true,
+				"pined": true,
+				"floorIndex": 1,
+				"poster": {
+					"name": "Bob",
+					"uid": 50,
+					"info": "",
+					"avatar": "",
+					"profile": "",
+					"isOp": false,
+					"isMe": false,
+					"roles": []
+				},
+				"time": {
+					"createdDate": "2026-01-01T00:00:00.000Z",
+					"createdDateFormated": "",
+					"editedDate": null,
+					"editedDateFormated": null,
+					"createdDateRel": "",
+					"editedDateRel": null
+				},
+				"markdown": "回复 😀",
+				"liked": true,
+				"disliked": false,
+				"upvoted": true,
+				"likeCount": 3,
+				"dislikeCount": 0,
+				"upvoteCount": 2,
+				"signature": null,
+				"blocked": false
+			},
+			{
+				"commentId": 10,
+				"hot": false,
+				"pined": false,
+				"floorIndex": 0,
+				"poster": {
+					"name": "Alice",
+					"uid": 42,
+					"info": "",
+					"avatar": "",
+					"profile": "",
+					"isOp": true,
+					"isMe": false,
+					"roles": []
+				},
+				"time": {
+					"createdDate": "2026-01-01T00:00:00.000Z",
+					"createdDateFormated": "",
+					"editedDate": "2026-01-01T00:00:01.000Z",
+					"editedDateFormated": null,
+					"createdDateRel": "",
+					"editedDateRel": null
+				},
+				"markdown": "**原帖** & 中文",
+				"liked": true,
+				"disliked": false,
+				"upvoted": true,
+				"likeCount": 3,
+				"dislikeCount": 0,
+				"upvoteCount": 2,
+				"signature": null,
+				"blocked": false
+			}
+		]
+	}
+}

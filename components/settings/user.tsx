@@ -2,24 +2,21 @@ import { useNavigation } from "@react-navigation/native";
 import IconUser from "@tabler/icons-react-native/IconUser";
 import { useTranslation } from "react-i18next";
 import { Alert } from "react-native";
-import { useStore } from "zustand";
+import { useUserId } from "@/hooks/useSession";
 import { signOutUserSession } from "@/lib/auth/session";
 import { ScreenName } from "@/stack/screenName";
-import { userStore } from "@/store/userStore";
 import { Avatar } from "../avatar";
 import { Item } from "./Item";
 
 export const User = () => {
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 	const navigation = useNavigation();
 	const { t } = useTranslation();
 
 	const logout = () => {
 		signOutUserSession().catch(() => {
-			Alert.alert(t("settings.user.logout"), t("settings.user.logoutFailed"), [
-				{ text: t("common.cancel"), style: "cancel" },
-				{ text: t("common.retry"), onPress: logout },
-			]);
+			// TODO : add confirm
+			// SessionGate owns cleanup retries after this screen unmounts.
 		});
 	};
 

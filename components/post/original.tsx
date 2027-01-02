@@ -1,25 +1,24 @@
+import {
+	appreciate,
+	type PostPageData,
+	setCollection,
+	upvote,
+} from "@seekmate/native";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime.js";
 import { produce } from "immer";
-import { useContext, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
-import { useStore } from "zustand";
 import { Text } from "@/components/ui/text";
 import {
 	type usePostOriginalQuery,
 	usePostOriginalQueryKey,
 } from "@/hooks/services/usePostOriginalQuery";
-import type { PostPageData } from "@/lib/parser";
+import { useUserId } from "@/hooks/useSession";
+import { getSessionSignal } from "@/lib/auth/session";
 import { queryClient } from "@/lib/query";
-import { toast } from "@/lib/toast";
-import { WebServiceContext } from "@/state/web";
-import {
-	createAppreciatScript,
-	createCollectionScript,
-	createUpvoteScript,
-} from "@/state/web/scripts";
-import { userStore } from "@/store/userStore";
+import { isCancelledWrite, showWriteError } from "@/lib/toast/write";
 import { Avatar } from "../avatar";
 import { ContentView } from "./contentView";
 import { InteractionButton } from "./interactionButton";
@@ -117,8 +116,7 @@ const Interactions = ({
 	const [pendingAppreciatePostId, setPendingAppreciatePostId] = useState<
 		number | null
 	>(null);
-	const webServiceContext = useContext(WebServiceContext);
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 	const postOriginalQueryKey = usePostOriginalQueryKey({
 		postId,
 	});
@@ -141,6 +139,10 @@ const Interactions = ({
 	};
 
 	const handleUpvote = async () => {
+		const signal = getSessionSignal();
+
+		if (signal.aborted) return;
+
 		const commentId = data.commentId;
 
 		if (
@@ -166,10 +168,10 @@ const Interactions = ({
 		setPendingUpvotePostId(targetPostId);
 
 		try {
-			await webServiceContext.run(
-				createUpvoteScript({ commentId, action: "add" }),
-			);
-		} catch {
+			await upvote(commentId, signal);
+		} catch (error) {
+			if (isCancelledWrite(error, signal)) return;
+
 			updatePostOriginalQuery(targetQueryKey, (draftState) => {
 				if (!draftState.interactions.isUpvoted) {
 					return;
@@ -181,13 +183,18 @@ const Interactions = ({
 					draftState.interactions.upvoteCount - 1,
 				);
 			});
-			toast.error(t("post.interaction.failed"));
+
+			showWriteError(error, t("post.interaction.failed"));
 		} finally {
 			setPendingUpvotePostId((prev) => (prev === targetPostId ? null : prev));
 		}
 	};
 
 	const handleAppreciate = async () => {
+		const signal = getSessionSignal();
+
+		if (signal.aborted) return;
+
 		const commentId = data.commentId;
 
 		if (
@@ -213,10 +220,10 @@ const Interactions = ({
 		setPendingAppreciatePostId(targetPostId);
 
 		try {
-			await webServiceContext.run(
-				createAppreciatScript({ commentId, action: "add" }),
-			);
-		} catch {
+			await appreciate(commentId, signal);
+		} catch (error) {
+			if (isCancelledWrite(error, signal)) return;
+
 			updatePostOriginalQuery(targetQueryKey, (draftState) => {
 				if (!draftState.interactions.isAppreciated) {
 					return;
@@ -228,7 +235,8 @@ const Interactions = ({
 					draftState.interactions.appreciationCount - 1,
 				);
 			});
-			toast.error(t("post.interaction.failed"));
+
+			showWriteError(error, t("post.interaction.failed"));
 		} finally {
 			setPendingAppreciatePostId((prev) =>
 				prev === targetPostId ? null : prev,
@@ -237,6 +245,9 @@ const Interactions = ({
 	};
 
 	const handleFavorite = async () => {
+		const signal = getSessionSignal();
+
+		if (signal.aborted) return;
 		if (userId == null || isFavoritedPending) {
 			return;
 		}
@@ -259,13 +270,14 @@ const Interactions = ({
 		setPendingFavoritePostId(targetPostId);
 
 		try {
-			await webServiceContext.run(
-				createCollectionScript({
-					postId: targetPostId,
-					action: nextFavorited ? "add" : "remove",
-				}),
+			await setCollection(
+				targetPostId,
+				nextFavorited ? "add" : "remove",
+				signal,
 			);
-		} catch {
+		} catch (error) {
+			if (isCancelledWrite(error, signal)) return;
+
 			updatePostOriginalQuery(targetQueryKey, (draftState) => {
 				if (draftState.interactions.isFavorited !== nextFavorited) {
 					return;
@@ -277,7 +289,8 @@ const Interactions = ({
 					draftState.interactions.favoriteCount + (nextFavorited ? -1 : 1),
 				);
 			});
-			toast.error(t("post.interaction.failed"));
+
+			showWriteError(error, t("post.interaction.failed"));
 		} finally {
 			setPendingFavoritePostId((prev) => (prev === targetPostId ? null : prev));
 		}
@@ -294,9 +307,7 @@ const Interactions = ({
 				tone="primary"
 				interactive={userId != null && data.commentId != null}
 				size="md"
-				onPress={() => {
-					void handleUpvote();
-				}}
+				onPress={handleUpvote}
 			/>
 			<InteractionButton
 				resetKey={postId}
@@ -307,9 +318,7 @@ const Interactions = ({
 				tone="amber"
 				interactive={userId != null && data.commentId != null}
 				size="md"
-				onPress={() => {
-					void handleAppreciate();
-				}}
+				onPress={handleAppreciate}
 			/>
 			<InteractionButton
 				resetKey={postId}
@@ -321,9 +330,7 @@ const Interactions = ({
 				interactive={userId != null}
 				toggleable
 				size="md"
-				onPress={() => {
-					void handleFavorite();
-				}}
+				onPress={handleFavorite}
 			/>
 		</View>
 	);

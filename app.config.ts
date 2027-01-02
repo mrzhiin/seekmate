@@ -33,7 +33,7 @@ const config = ({ config }: ConfigContext): ExpoConfig => {
 			"expo-build-properties",
 			{
 				android: {
-					cmakeVersion: "3.31.6",
+					cmakeVersion: "4.4.5",
 					buildArchs: abis,
 					enableMinifyInReleaseBuilds: releaseOptimizationEnabled,
 					enableShrinkResourcesInReleaseBuilds: releaseOptimizationEnabled,
@@ -47,6 +47,10 @@ const config = ({ config }: ConfigContext): ExpoConfig => {
 					],
 				},
 			},
+		],
+		[
+			"./plugins/withAndroidBuildVersions.ts",
+			{ gradleVersion: "9.6.0", agpVersion: "9.4.1" },
 		],
 		[
 			"./plugins/withGradleJvmArgs.ts",

@@ -24,11 +24,11 @@ export const Pressable = ({
 				...AndroidRipple,
 				...android_ripple,
 			}}
-			style={({ pressed }) => [
+			style={(state) => [
 				{
-					opacity: Platform.OS === "ios" && pressed ? 0.7 : 1,
+					opacity: Platform.OS === "ios" && state.pressed ? 0.7 : 1,
 				},
-				typeof style === "function" ? style({ pressed }) : style,
+				typeof style === "function" ? style(state) : style,
 				styles,
 			]}
 			{...props}

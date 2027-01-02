@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/seekmate-core", "crates/seekmate-bridge"]
+resolver = "3"

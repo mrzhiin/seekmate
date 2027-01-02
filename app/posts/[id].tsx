@@ -5,7 +5,10 @@ import { ErrorFallback } from "@/components/errorFallback";
 import { PostView } from "@/components/post/postView";
 import { Spinner } from "@/components/spinner";
 import { usePostOriginalQuery } from "@/hooks/services/usePostOriginalQuery";
-import { toViewedPostExcerpt, upsertViewedPost } from "@/lib/storage";
+import {
+	toViewedPostExcerpt,
+	upsertViewedPost,
+} from "@/lib/userData/viewedPosts";
 import { ScreenName } from "@/stack/screenName";
 
 export type Params = {

@@ -144,6 +144,13 @@ jobs:
           java-version: 17
           cache: gradle
 
+      - &setup-rust
+        name: Install Android Rust targets and cargo-ndk
+        working-directory: packages/native/rust
+        run: |
+          rustup target add aarch64-linux-android armv7-linux-androideabi i686-linux-android x86_64-linux-android
+          cargo install cargo-ndk --version 4.1.2 --locked
+
       - &setup-cmake
         name: Install Android SDK CMake
         shell: bash
@@ -259,6 +266,7 @@ jobs:
           java-version: 17
           cache: gradle
 
+      - *setup-rust
       - *setup-cmake
 
       - name: Build Android AAB

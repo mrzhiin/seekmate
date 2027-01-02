@@ -16,9 +16,11 @@ const files = new Map<string, number>();
 const calls: {
 	uri: string;
 	signal: AbortSignal;
+	credentials: string;
 	headers: Record<string, string>;
 }[] = [];
 let userId = 1;
+let session = new AbortController();
 let uaCalls = 0;
 let finish: (() => void) | undefined;
 
@@ -53,25 +55,32 @@ class File {
 		files.set(target.uri, Date.now());
 		this.delete();
 	}
-	static async downloadFileAsync(
-		uri: string,
-		file: File,
-		options: (typeof calls)[number],
-	) {
-		calls.push({ ...options, uri });
-		files.set(file.uri, Date.now());
-		if (uri.includes("/slow")) {
-			await new Promise<void>((resolve, reject) => {
-				finish = resolve;
-				options.signal.addEventListener("abort", () =>
-					reject(options.signal.reason),
-				);
-			});
-		}
+	create() {
+		files.set(this.uri, Date.now());
+	}
+	writableStream() {
+		assert.ok(this.exists);
+		return new WritableStream();
 	}
 }
 
 const mocks = {
+	"expo/fetch": {
+		async fetch(uri: string, options: Omit<(typeof calls)[number], "uri">) {
+			calls.push({ ...options, uri });
+			if (uri.endsWith("/missing"))
+				return new Response("error", { status: 404 });
+			return new Response(
+				new ReadableStream({
+					start(controller) {
+						controller.enqueue(Uint8Array.of(1));
+						if (uri.includes("/slow")) finish = () => controller.close();
+						else controller.close();
+					},
+				}),
+			);
+		},
+	},
 	"expo-file-system": { Directory, File, Paths: { cache: "cache" } },
 	"expo-crypto": {
 		CryptoDigestAlgorithm: { SHA256: "sha256" },
@@ -85,9 +94,11 @@ const mocks = {
 			return "UA";
 		},
 	},
-	"react-native-nitro-cookies": { getCookieHeader: async () => "a=1; a=2" },
-	"@/lib/auth/sessionCommand": { waitForSessionCleanup: async () => {} },
-	"@/store/userStore": { userStore: { getState: () => ({ id: userId }) } },
+	"@/lib/auth/session": {
+		waitForSessionCleanup: async () => {},
+		getUserId: () => userId,
+		getSessionSignal: () => session.signal,
+	},
 	"@/lib/sentry": { Sentry: {} },
 };
 for (const [name, exports] of Object.entries(mocks)) {
@@ -113,10 +124,8 @@ const request = (name: string, headers?: Record<string, string>) => {
 test("a broken cache entry is downloaded again without evicting a newer replacement", async () => {
 	const first = await request("photo.download").promise;
 	assert.ok(!first.file.uri.endsWith(".download"));
-	assert.deepEqual(calls.at(-1)?.headers, {
-		Cookie: "a=1; a=2",
-		"User-Agent": "UA",
-	});
+	assert.equal(calls.at(-1)?.credentials, "include");
+	assert.deepEqual(calls.at(-1)?.headers, { "User-Agent": "UA" });
 	const before = calls.length;
 	invalidateCache(first);
 	const retry = await request("photo.download").promise;
@@ -125,6 +134,11 @@ test("a broken cache entry is downloaded again without evicting a newer replacem
 	invalidateCache(first);
 	assert.ok(retry.file.exists);
 	assert.equal(uaCalls, 1);
+});
+
+test("HTTP errors are not cached as images", async () => {
+	await assert.rejects(request("missing").promise, /Image HTTP 404/);
+	await assert.rejects(request("missing").promise, /Image HTTP 404/);
 });
 
 test("cache hits bypass four occupied download slots; abandoned work never downloads", async () => {
@@ -178,6 +192,19 @@ test("explicit headers win and a session change cannot publish an old download",
 	finish?.();
 	await assert.rejects(active.promise, /session changed/);
 	assert.ok(![...files.keys()].some((name) => name.endsWith(".download")));
+});
+
+test("same-account login interrupts old downloads without reusing their promises", async () => {
+	const old = request("slow-relogin");
+	await setImmediate();
+	session.abort();
+	session = new AbortController();
+	const fresh = request("slow-relogin");
+	assert.notEqual(fresh.promise, old.promise);
+	await assert.rejects(old.promise);
+	await setImmediate();
+	finish?.();
+	await fresh.promise;
 });
 
 test("eviction respects expiry, the size boundary and active decodes", () => {

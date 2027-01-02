@@ -72,10 +72,6 @@ export const CategoriesView = () => {
 					);
 				})}
 			</View>
-			{/* <View className="px-4 mt-12 gap-4">
-					<Text className="text-base">Recommended</Text>
-					<Advertise />
-				</View> */}
 			<TrueSheetMenu
 				ref={trueSheetMenuRef}
 				menus={[

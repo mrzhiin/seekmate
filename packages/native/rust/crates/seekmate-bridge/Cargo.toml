@@ -1,0 +1,15 @@
+[package]
+name = "seekmate-bridge"
+version = "0.1.0"
+edition = "2024"
+publish = false
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+cxx = "1"
+seekmate-core = { path = "../seekmate-core" }
+
+[build-dependencies]
+cxx-build = "1"

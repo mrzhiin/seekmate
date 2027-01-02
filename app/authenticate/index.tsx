@@ -16,6 +16,7 @@ import * as v from "valibot";
 import { Spinner } from "@/components/spinner";
 import { Text } from "@/components/ui/text";
 import {
+	getUserId,
 	signInUserSession,
 	signOutUserSession,
 	waitForSessionCleanup,
@@ -24,17 +25,10 @@ import { isTrustedAuthUrl } from "@/lib/auth/validation";
 import { config } from "@/lib/config";
 import { ScreenName } from "@/stack/screenName";
 
-const MessageSuccessSchema = v.object({
-	success: v.literal(true),
-	data: v.object({
-		userId: v.number(),
-	}),
-});
-
 const MessageSuccessStringSchema = v.pipe(
 	v.string(),
 	v.parseJson(),
-	MessageSuccessSchema,
+	v.object({ success: v.literal(true) }),
 );
 
 const SIGNIN_URL = new URL("/signIn.html", config.apiBaseUrl).toString();
@@ -44,31 +38,10 @@ const AUTH_ORIGINS = [
 ];
 
 const runJS = `
-const UsernameEl = document.querySelector(".Username");
-if (UsernameEl) {
-	const spaceHref = UsernameEl.getAttribute("href");
-	if (typeof spaceHref === "string" && spaceHref.length > 0) {
-		const idString = spaceHref.split("/").pop();
-		const id = Number(idString);
-		if (Number.isNaN(id)) {
-			window.ReactNativeWebView.postMessage(
-				JSON.stringify({
-					success: false,
-					message: "Invalid user id",
-				}),
-			);
-		} else {
-			window.ReactNativeWebView.postMessage(
-				JSON.stringify({
-					success: true,
-					data: {
-						userId: id,
-					},
-				}),
-			);
-		}
-	}
-}
+(() => {
+	if (!document.querySelector(".Username")) return;
+	window.ReactNativeWebView.postMessage(JSON.stringify({ success: true }));
+})(); true;
 `;
 
 const Screen = () => {
@@ -139,7 +112,7 @@ const Screen = () => {
 		});
 	}, [navigation, t]);
 
-	const completeSignIn = async (userId: number) => {
+	const completeSignIn = async () => {
 		if (signInControllerRef.current) return;
 
 		const controller = new AbortController();
@@ -149,8 +122,10 @@ const Screen = () => {
 		setIsSigningIn(true);
 
 		try {
-			await signInUserSession(userId, controller.signal);
-			if (!controller.signal.aborted) {
+			const previous = getUserId();
+			await signInUserSession(controller.signal);
+			// SessionGate remounts navigation when the account changes.
+			if (!controller.signal.aborted && previous === getUserId()) {
 				navigation.popTo(ScreenName.Tabs);
 			}
 		} catch {
@@ -162,7 +137,7 @@ const Screen = () => {
 					{
 						text: t("common.retry"),
 						onPress: () => {
-							void completeSignIn(userId);
+							void completeSignIn();
 						},
 					},
 				]);
@@ -178,9 +153,7 @@ const Screen = () => {
 			event.nativeEvent.data,
 		);
 
-		if (result.success) {
-			completeSignIn(result.output.data.userId);
-		}
+		if (result.success) completeSignIn();
 	};
 
 	return (

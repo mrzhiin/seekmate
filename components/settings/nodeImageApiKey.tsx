@@ -6,12 +6,12 @@ import { useStore } from "zustand";
 import { Pressable } from "@/components/pressable";
 import { TrueSheet } from "@/components/trueSheet";
 import { Text } from "@/components/ui/text";
+import { useUserId } from "@/hooks/useSession";
 import { userDataStore } from "@/store/userDataStore";
-import { userStore } from "@/store/userStore";
 import { Item } from "./Item";
 
 export const NodeImageApiKey = () => {
-	const userId = useStore(userStore, (s) => s.id);
+	const userId = useUserId();
 	const apiKey = useStore(userDataStore, (s) => s.nodeImageApiKey);
 	const update = useStore(userDataStore, (s) => s.update);
 	const trueSheetRef = useRef<ComponentRef<typeof TrueSheet>>(null);

@@ -7,7 +7,6 @@ import { useLayoutEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { useStore } from "zustand";
 import { AuthCheckIn } from "@/components/settings/autoCheckIn";
 import { CheckIn } from "@/components/settings/checkIn";
 import { ClearImageCache } from "@/components/settings/clearImageCache";
@@ -17,14 +16,14 @@ import { Link } from "@/components/settings/link";
 import { Locale } from "@/components/settings/locale";
 import { NodeImageApiKey } from "@/components/settings/nodeImageApiKey";
 import { User } from "@/components/settings/user";
+import { useUserId } from "@/hooks/useSession";
 import { config } from "@/lib/config";
 import { ScreenName } from "@/stack/screenName";
-import { userStore } from "@/store/userStore";
 
 const Screen = () => {
 	const navigation = useNavigation(ScreenName.Settings);
 	const { t } = useTranslation();
-	const userId = useStore(userStore, (state) => state.id);
+	const userId = useUserId();
 	const insets = useSafeAreaInsets();
 
 	useLayoutEffect(() => {

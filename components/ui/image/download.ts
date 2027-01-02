@@ -1,10 +1,11 @@
 import Constants from "expo-constants";
-import { File } from "expo-file-system";
 import PQueue from "p-queue";
 import type { ImageURISource } from "react-native";
-import NitroCookies from "react-native-nitro-cookies";
-import { waitForSessionCleanup } from "@/lib/auth/sessionCommand";
-import { userStore } from "@/store/userStore";
+import {
+	getSessionSignal,
+	getUserId,
+	waitForSessionCleanup,
+} from "@/lib/auth/session";
 import {
 	type CachedImage,
 	clearCacheFiles,
@@ -12,6 +13,7 @@ import {
 	readCache,
 	writeCache,
 } from "./cache";
+import { downloadImage } from "./downloadImage";
 
 export type RemoteSource = ImageURISource & { uri: string };
 const queue = new PQueue({ concurrency: 4 });
@@ -22,6 +24,7 @@ const requests = new Map<
 	{
 		promise: Promise<CachedImage>;
 		controller: AbortController;
+		session: AbortSignal;
 		subscribers: number;
 	}
 >();
@@ -40,10 +43,7 @@ export const createImageRequestKey = (
 const getHeaders = async (source: RemoteSource) => {
 	const headers = { ...source.headers };
 	const names = Object.keys(headers).map((name) => name.toLowerCase());
-	if (!names.includes("cookie")) {
-		const cookie = await NitroCookies.getCookieHeader(source.uri);
-		if (cookie) headers.Cookie = cookie;
-	}
+
 	if (!names.includes("user-agent")) {
 		userAgent ??= Constants.getWebViewUserAgentAsync().catch(() => {
 			userAgent = undefined;
@@ -52,6 +52,7 @@ const getHeaders = async (source: RemoteSource) => {
 		const value = await userAgent;
 		if (value) headers["User-Agent"] = value;
 	}
+
 	return headers;
 };
 
@@ -63,21 +64,24 @@ const loadImageFile = async (
 ) => {
 	const checkSession = () => {
 		signal.throwIfAborted();
-		if (userStore.getState().id !== userId)
-			throw new Error("Image session changed");
+		if (getUserId() !== userId) throw new Error("Image session changed");
 	};
+
 	await waitForSessionCleanup();
 	checkSession();
+
 	const file = await createCacheFile(key, source.uri);
+
 	if (clearing) await clearing;
 	checkSession();
+
 	const cached = readCache(file);
 	if (cached) return cached;
 
-	// Once running, let Expo finish cancelling before the queue releases its slot.
 	const waiting = new AbortController();
 	const cancelWaiting = () => waiting.abort();
 	signal.addEventListener("abort", cancelWaiting, { once: true });
+
 	return queue.add(
 		async () => {
 			signal.removeEventListener("abort", cancelWaiting);
@@ -85,10 +89,7 @@ const loadImageFile = async (
 			const headers = await getHeaders(source);
 			checkSession();
 			return writeCache(file, async (temporary) => {
-				await File.downloadFileAsync(source.uri, temporary, {
-					headers,
-					signal,
-				});
+				await downloadImage(source.uri, temporary, headers, signal);
 				checkSession();
 			});
 		},
@@ -101,21 +102,25 @@ export const requestImage = (
 	key: string,
 	userId: number | undefined,
 ) => {
+	const session = getSessionSignal();
 	let request = requests.get(key);
-	if (!request) {
+
+	if (!request || request.session !== session) {
 		const controller = new AbortController();
 		const promise = loadImageFile(
 			source,
 			key,
 			userId,
-			controller.signal,
+			AbortSignal.any([controller.signal, session]),
 		).finally(() => {
 			if (requests.get(key)?.controller === controller) requests.delete(key);
 		});
-		request = { promise, controller, subscribers: 0 };
+		request = { promise, controller, session, subscribers: 0 };
 		requests.set(key, request);
 	}
+
 	request.subscribers++;
+
 	return {
 		promise: request.promise,
 		release() {
@@ -129,6 +134,7 @@ export const requestImage = (
 
 const clear = async () => {
 	queue.pause();
+
 	try {
 		await queue.onPendingZero();
 		await clearCacheFiles();

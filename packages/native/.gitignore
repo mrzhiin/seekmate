@@ -1,0 +1,6 @@
+/.local/
+/node_modules/
+/android/.cxx/
+/android/build/
+/android/.gradle/
+/rust/target/

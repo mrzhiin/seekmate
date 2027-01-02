@@ -1,17 +1,12 @@
 import { useNavigation } from "@react-navigation/native";
+import { createPost } from "@seekmate/native";
 import IconChevronDown from "@tabler/icons-react-native/IconChevronDown";
 import IconUpload from "@tabler/icons-react-native/IconUpload";
 import { useQueryClient } from "@tanstack/react-query";
 import { fetch } from "expo/fetch";
 import { File } from "expo-file-system";
 import * as ImagePicker from "expo-image-picker";
-import {
-	useCallback,
-	useContext,
-	useLayoutEffect,
-	useRef,
-	useState,
-} from "react";
+import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { useTranslation } from "react-i18next";
 import { ActivityIndicator, TextInput, View } from "react-native";
@@ -28,14 +23,13 @@ import { Pressable } from "@/components/pressable";
 import { TrueSheetMenu } from "@/components/trueSheet";
 import { Icon } from "@/components/ui/icon";
 import { Text } from "@/components/ui/text";
+import { getSessionSignal, getUserId } from "@/lib/auth/session";
 import { convertFromStateToMarkdown } from "@/lib/renderer/utils";
 import { longToastOptions, toast } from "@/lib/toast";
+import { isCancelledWrite, showWriteError } from "@/lib/toast/write";
 import { ScreenName } from "@/stack/screenName";
-import { WebServiceContext } from "@/state/web";
-import { createPostScript } from "@/state/web/scripts";
 import { CategoriesStore } from "@/store/categoriesStore";
 import { userDataStore } from "@/store/userDataStore";
-import { userStore } from "@/store/userStore";
 
 const nodeimageSuccessResponse = v.object({
 	success: v.literal(true),
@@ -108,62 +102,59 @@ const Screen = () => {
 	const categorieTrueSheetMenuRef = useRef<TrueSheetMenu>(null);
 	const levelTrueSheetMenuRef = useRef<TrueSheetMenu>(null);
 	const categories = useStore(CategoriesStore, (s) => s.categories);
-	const webServiceContext = useContext(WebServiceContext);
+	const publishing = useRef(false);
 
 	const { handleSubmit, control, setValue } = useForm({
 		defaultValues: {
 			content: "",
 			title: "",
 			category: "",
-			mode: "new-discussion" as const,
 			rank: 0,
 		},
 	});
 
-	const handlePublish = handleSubmit(
-		(form) => {
-			if (isSubmitting) {
-				return;
-			}
+	const handlePublish = useCallback(() => {
+		const signal = getSessionSignal();
 
-			setIsSubmitting(true);
+		return handleSubmit(
+			async (form) => {
+				if (publishing.current || signal.aborted) return;
 
-			const publishRequest = webServiceContext.run(createPostScript(form));
+				publishing.current = true;
+				setIsSubmitting(true);
 
-			publishRequest
-				.then((message) => {
-					if (message.success) {
-						toast.success(t("post.new.success"));
-						queryClient.invalidateQueries({ queryKey: ["posts"] });
-						queryClient.invalidateQueries({ queryKey: ["search"] });
-						navigation.goBack();
-					} else {
-						toast.error(t("post.new.failed"));
-					}
-				})
-				.catch((error: unknown) => {
-					const timedOut = v.is(
-						v.object({ code: v.literal("TIMEOUT") }),
-						error,
-					);
-					toast.error(
-						t(timedOut ? "post.new.timeout" : "post.new.failed"),
-						longToastOptions,
-					);
-				})
-				.finally(() => {
+				try {
+					await createPost(form, signal);
+				} catch (error) {
+					if (!isCancelledWrite(error, signal))
+						showWriteError(error, t("post.new.failed"), t("post.new.timeout"));
+					return;
+				} finally {
+					publishing.current = false;
 					setIsSubmitting(false);
-				});
-		},
-		(errors) => {
-			const error = Object.values(errors).find((value) => value?.message);
-			toast.warning(
-				typeof error?.message === "string"
-					? error.message
-					: t("post.new.formError"),
-			);
-		},
-	);
+				}
+
+				if (signal.aborted) return;
+
+				toast.success(t("post.new.success"));
+				queryClient.invalidateQueries({ queryKey: ["posts"] });
+				queryClient.invalidateQueries({ queryKey: ["search"] });
+
+				if (navigation.isFocused()) navigation.goBack();
+			},
+			(errors) => {
+				if (signal.aborted) return;
+
+				const error = Object.values(errors).find((value) => value?.message);
+
+				toast.warning(
+					typeof error?.message === "string"
+						? error.message
+						: t("post.new.formError"),
+				);
+			},
+		)();
+	}, [handleSubmit, navigation, queryClient, t]);
 
 	const handleHeadingPress = useCallback((h: HeadingLevel) => {
 		editorRef.current?.setHeading(h);
@@ -186,7 +177,8 @@ const Screen = () => {
 	}, []);
 
 	const handleImagePress = useCallback(async () => {
-		const userId = userStore.getState().id;
+		const signal = getSessionSignal();
+		const userId = getUserId();
 		const apiKey = userDataStore.getState().nodeImageApiKey;
 
 		if (userId == null || !apiKey) {
@@ -196,7 +188,7 @@ const Screen = () => {
 
 		try {
 			const fileUri = await pickImage();
-			if (!fileUri || userStore.getState().id !== userId) return;
+			if (!fileUri || signal.aborted || getUserId() !== userId) return;
 
 			const file = new File(fileUri);
 			const formData = new FormData();
@@ -205,6 +197,7 @@ const Screen = () => {
 			const response = await fetch("https://api.nodeimage.com/api/upload", {
 				method: "POST",
 				body: formData,
+				signal,
 				headers: {
 					"X-API-Key": apiKey,
 				},
@@ -221,7 +214,7 @@ const Screen = () => {
 				throw new Error("Invalid upload response");
 			}
 
-			if (userStore.getState().id !== userId) return;
+			if (signal.aborted || getUserId() !== userId) return;
 
 			editorRef.current?.insertNodes([
 				{
@@ -231,7 +224,7 @@ const Screen = () => {
 				},
 			]);
 		} catch {
-			toast.error("Upload failed", longToastOptions);
+			if (!signal.aborted) toast.error("Upload failed", longToastOptions);
 		}
 	}, [t]);
 

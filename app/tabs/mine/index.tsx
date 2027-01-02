@@ -5,18 +5,17 @@ import { type ComponentRef, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { RefreshControl, ScrollView } from "react-native";
 import { SafeAreaView as RNScreensSafeAreaView } from "react-native-screens/experimental";
-import { useStore } from "zustand";
 import { MineResolver } from "@/components/mine/mineResolver";
 import type { MineViewRef } from "@/components/mine/mineView";
 import { SignInPrompt } from "@/components/signInPrompt";
 import { Icon } from "@/components/ui/icon";
 import { useRefresh } from "@/hooks/useRefresh";
+import { useUserId } from "@/hooks/useSession";
 import { ScreenName } from "@/stack/screenName";
-import { userStore } from "@/store/userStore";
 
 const Screen = () => {
 	const navigation = useNavigation(ScreenName.Mine);
-	const uid = useStore(userStore, (s) => s.id);
+	const uid = useUserId();
 	const { t } = useTranslation();
 	const mineViewRef = useRef<MineViewRef>(null);
 	const scrollViewRef = useRef<ComponentRef<typeof ScrollView>>(null);

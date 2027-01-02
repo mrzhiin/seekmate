@@ -1,3 +1,4 @@
+import { createComment } from "@seekmate/native";
 import IconArrowUp from "@tabler/icons-react-native/IconArrowUp";
 import IconKeyboardHide from "@tabler/icons-react-native/IconKeyboardHide";
 import IconMessageCircle from "@tabler/icons-react-native/IconMessageCircle";
@@ -5,7 +6,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import {
 	memo,
 	type Ref,
-	useContext,
 	useEffect,
 	useImperativeHandle,
 	useRef,
@@ -21,14 +21,13 @@ import Animated, {
 	useDerivedValue,
 	withTiming,
 } from "react-native-reanimated";
-import * as v from "valibot";
 import { Pressable } from "@/components/ui/pressable";
 import { Text } from "@/components/ui/text";
 import { TextInput, type TextInputRef } from "@/components/ui/textInput";
 import { useCSSColor, withColorAlpha } from "@/hooks/useCSSColor";
-import { longToastOptions, toast } from "@/lib/toast";
-import { WebServiceContext } from "@/state/web";
-import { createPostCommentScript } from "@/state/web/scripts";
+import { getSessionSignal } from "@/lib/auth/session";
+import { toast } from "@/lib/toast";
+import { isCancelledWrite, showWriteError } from "@/lib/toast/write";
 
 const easing = Easing.out(Easing.cubic);
 
@@ -73,7 +72,7 @@ export const InputBar = memo(
 		ref?: Ref<InputBar>;
 	}) => {
 		const { t } = useTranslation();
-		const { run } = useContext(WebServiceContext);
+		const sending = useRef(false);
 		const [background, border, muted, primaryForeground] = useCSSColor([
 			"--background",
 			"--border",
@@ -107,33 +106,35 @@ export const InputBar = memo(
 			[isLoading],
 		);
 
-		const createComment = async () => {
-			if (!canSend) return;
+		const sendComment = async () => {
+			const signal = getSessionSignal();
+
+			if (!canSend || sending.current || signal.aborted) return;
+
+			sending.current = true;
 			setIsLoading(true);
+
 			try {
-				const message = await run(
-					createPostCommentScript({
-						content: text.trim(),
-						mode: "new-comment",
-						postId,
-					}),
-				);
-				if (!message.success) {
-					toast.error(t("post.inputBar.failed"));
-					return;
-				}
-				setText("");
-				onPost();
-				toast.success(t("post.inputBar.success"));
+				await createComment({ postId, content: text.trim() }, signal);
 			} catch (error) {
-				const timedOut = v.is(v.object({ code: v.literal("TIMEOUT") }), error);
-				toast.error(
-					t(timedOut ? "post.inputBar.timeout" : "post.inputBar.failed"),
-					longToastOptions,
-				);
+				if (!isCancelledWrite(error, signal))
+					showWriteError(
+						error,
+						t("post.inputBar.failed"),
+						t("post.inputBar.timeout"),
+					);
+
+				return;
 			} finally {
+				sending.current = false;
 				setIsLoading(false);
 			}
+
+			if (signal.aborted) return;
+
+			setText("");
+			onPost();
+			toast.success(t("post.inputBar.success"));
 		};
 
 		return (
@@ -238,7 +239,7 @@ export const InputBar = memo(
 						</Pressable>
 						<Pressable
 							feedback={false}
-							onPress={createComment}
+							onPress={sendComment}
 							disabled={!canSend}
 							accessibilityRole="button"
 							accessibilityLabel={t("post.inputBar.send")}

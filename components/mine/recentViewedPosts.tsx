@@ -1,11 +1,12 @@
 import { LegendList } from "@legendapp/list/react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
+import dayjs from "dayjs";
 import { useCallback, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { View } from "react-native";
 import { Pressable } from "@/components/pressable";
 import { Text } from "@/components/ui/text";
-import { formatViewedAt, getViewedPosts } from "@/lib/storage";
+import { getViewedPosts } from "@/lib/userData/viewedPosts";
 import { ScreenName } from "@/stack/screenName";
 
 export const RecentViewedPosts = () => {
@@ -22,6 +23,32 @@ export const RecentViewedPosts = () => {
 	if (!recentViewedPosts?.length) {
 		return null;
 	}
+
+	const formatViewedAt = (value: number) => {
+		const viewedAt = dayjs(value);
+		const diffDays = dayjs()
+			.startOf("day")
+			.diff(viewedAt.startOf("day"), "day");
+		const time = viewedAt.format("HH:mm");
+
+		if (diffDays <= 0) {
+			return time;
+		}
+
+		if (diffDays === 1) {
+			return t("mine.recentViewedPosts.time.yesterday", {
+				time,
+			});
+		}
+
+		if (diffDays < 7) {
+			return t("mine.recentViewedPosts.time.daysAgo", {
+				count: diffDays,
+			});
+		}
+
+		return viewedAt.format("YYYY/M/D");
+	};
 
 	return (
 		<View className="mt-4 gap-3">

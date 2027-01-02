@@ -33,6 +33,18 @@ _截图来自 0.0.18 版本，当前界面可能有所不同。_
 
 上传图片前需在设置中配置 NodeImage API Key。Key 保存在本机，上传时会发送给 NodeImage，但不会远程同步；每次成功登录（包括重新登录）或退出登录时都会清空。
 
+## Android 正式版：R8 兼容性处理
+
+[v0.0.22-pre.3](https://github.com/mrzhiin/seekmate/releases/tag/v0.0.22-pre.3)（AGP 9.4.1、R8 9.4.24、`react-native-screens` 4.31.0）的优化版 APK 中，`ScreenContainer.requestLayout()` 缺少了对 `layoutCallback` 的空值检查。Android 可能在回调初始化前调用该方法，导致冷启动闪退。上一版 APK（R8 9.2.14）保留了这项检查。
+
+为保留应用其他部分的 R8 优化，[app.config.ts](./app.config.ts) 在 `extraProguardRules` 中只对该类添加保留规则：
+
+```proguard
+-keep class com.swmansion.rnscreens.ScreenContainer { *; }
+```
+
+**移除条件：** 升级 AGP/R8 或 `react-native-screens` 后，临时移除该规则，设置 `APP_ANDROID_RELEASE_OPTIMIZATION_ENABLED=true`，依次运行 `pnpm prebuild:android` 和 `pnpm build:android:apk`。安装正式版 APK，在曾出现闪退的 Android 15 真机上多次冷启动并测试页面跳转，确认正常后再正式移除规则。Debug 包不能验证此修复。
+
 ## 许可证
 
 本项目使用 [MIT License](./LICENSE)。

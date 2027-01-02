@@ -1,113 +1,151 @@
 # @seekmate/native
 
-Android 私有包。WebView 负责交互式登录，原生层通过同一个 CookieManager 验证身份并管理请求。Zustand、React Query 和登录页面由主 App 接入。
+SeekMate's private **Android** client for NodeSeek. Import it from the React Native app to browse posts, manage the signed-in session, and submit changes. It has no iOS or web fallback.
+
+Reads and writes go directly to `https://www.nodeseek.com` over HTTPS. The client shares cookies with the sign-in WebView. You don't need to pass cookies, URLs, CSRF headers, or a user ID to authenticate requests. JavaScript receives typed results, not raw responses.
+
+## Quick start
+
+The app already depends on `@seekmate/native` through `workspace:*`. Use an Android build that includes the native module. For a fresh checkout, see [Build and test](#build-and-test).
 
 ```ts
-import { getPosts } from "@seekmate/native";
+import { getPost, getPosts } from "@seekmate/native";
 
-const page = await getPosts({ currentPage: 1, sortBy: "postTime" }, signal);
-const category = page.categories[0];
-if (category) {
-	await getPosts({ currentPage: 2, category: category.slug }, signal);
+async function loadLatestPost(signal?: AbortSignal) {
+  const page = await getPosts({ currentPage: 1 }, signal);
+  const latest = page.posts.find((post) => !post.isPinned);
+  if (!latest) return null;
+
+  return getPost(latest.id, 1, signal);
 }
 ```
 
-- `currentPage` 从 1 开始。首页默认 `postTime`，也支持 `replyTime`；分类页不发送排序参数。站点固定为 `https://www.nodeseek.com`，不读取 App 环境变量。
-- 返回 `PageData`，包含 `posts`、`categories`、`pagination` 和 `viewerId`。`viewerId` 为数字表示页面报告的用户，`null` 表示明确的游客，`undefined` 表示未知。分页会合并上下两个分页栏的链接，`totalPages` 是页面能确定的最大页码。
-- 可选的 `AbortSignal` 取消对应的 OkHttp 请求。网络超时 30 秒，包含响应体读取。非成功状态、站点验证和解析失败会拒绝 Promise，不会返回原始 HTML。
-- 逐跳按 URL 读写 WebView Cookie，只允许同源重定向。不会向 JS 暴露 Cookie 或原始响应。
+In SeekMate screens, prefer the existing [React Query hooks](../../hooks/services) for pagination, caching, and refresh. When writing a query function, pass React Query's `signal` to the native method and include the user ID in account-specific query keys.
 
-## 读取接口
+## Read data
 
-App 的 React Query 直接导入本包。以下接口最后一个可选参数均为 `AbortSignal`，返回 Promise。读取、写入与会话复核均使用上面的固定站点。
+Each method returns a promise and takes an optional `AbortSignal` as its last argument. Pages start at **1**. IDs must be positive integers.
 
-| 方法                                                              | 返回值                                                        |
-| ----------------------------------------------------------------- | ------------------------------------------------------------- |
-| `getPosts(params, signal)` / `searchPosts(keyword, page, signal)` | `PageData`，页码从 1 开始，关键词由 Rust 编码                 |
-| `getPost(postId, page, signal)`                                   | `PostPageData`，正文取第 0 楼，其余为评论；后续页可缺少正文   |
-| `getUser(uid, signal)`                                            | `User`，日期为毫秒时间戳；批量头像查询在 Hook 中限速          |
-| `getCategories(signal)`                                           | `Category[]`                                                  |
-| `getUnreadCount(signal)`                                          | `{ unreadCount: number }`，需要登录                           |
-| `getAttendance(signal)`                                           | `{ coins: number }` 或 `null`，需要登录；失败不作为未签到处理 |
+| Method | Resolves to | Usage |
+| --- | --- | --- |
+| `getPosts(params, signal?)` | `PageData` | Set `currentPage`. For the home feed, `sortBy` defaults to `"postTime"` and also accepts `"replyTime"`. Set `category` to a category slug to browse that category; sorting is ignored. |
+| `searchPosts(keyword, page, signal?)` | `PageData` | Pass a nonempty keyword without URL encoding. |
+| `getPost(postId, page, signal?)` | `PostPageData` | Request page 1 for the original post. Later pages may contain only replies. |
+| `getCategories(signal?)` | `Category[]` | Use `slug` for requests and `nameZh` for display. |
+| `getUser(uid, signal?)` | `User` | Timestamps are in milliseconds. For batch lookups, use the app's [rate-limited user hook](../../hooks/services/useUserQuery.tsx). |
+| `getUnreadCount(signal?)` | `NotificationCount` | Requires sign-in. Read `unreadCount` from the result. |
+| `getAttendance(signal?)` | `Attendance \| null` | Requires sign-in. `{ coins }` means the user has checked in. Only `null` means they have not. A failed request rejects. |
 
-HTML 按块读取（最多 8 MiB，配置脚本 1 MiB），JSON 最多 1 MiB。响应正文、认证信息不跨 JSI。HTTP 401、认证类业务失败和身份冲突通过同代会话复核处理。主工程 `pnpm test` 包含本包的 TS 测试，解析样本和请求规则在 Rust workspace 测试中。
+Use `page.pagination.hasNext` to decide whether to load another page. `totalPages` is the highest page number visible in the site's pagination links, not necessarily the final page.
 
-## 写入接口
+`viewerId` describes the identity reported by that page: a number for a member, `null` for a guest, or `undefined` if unknown. Use the [session API](#session-and-sign-in) to decide whether to enable account actions.
 
-仅允许已认证会话。以下方法均接受最后一个可选的 `AbortSignal`，返回 `Promise<void>`。App 传入 `getSessionSignal()`，完成后再检查信号决定是否刷新缓存、回滚或提示。
+## Submit changes
 
-- `checkIn(random)`：固定或随机签到，空请求体。同代已有签到进行时拒绝第二次调用（`AbortError`）。
-- `setCollection(postId, "add" | "remove")`、`upvote(commentId)`、`appreciate(commentId)`：主楼互动也传评论 ID，只有收藏传帖子 ID。
-- `blockMember(name)`：按用户名屏蔽。
-- `createComment({ postId, content })`、`createPost({ title, content, category, rank })`：原生层补充固定模式与每次生成的 16 位字母数字 CSRF 请求头。与原脚本一致，仍需真机验证站点是否接受。
+All writes require an authenticated session and return `Promise<void>`. A resolved promise means the server returned HTTP 2xx and `success: true`. It does not contain the updated object or a new post ID. Refresh the affected query after success.
 
-POST 不跟随重定向，不自动重放。仅 HTTP 2xx 且 JSON 明确返回 `success: true` 时成功。超时（`TIMEOUT`）、断线（`NETWORK`）或发送后取消不能证明服务端未写入，先刷新核对。遇到站点验证（`VERIFICATION`）由用户在 WebView 完成，不自动续发。
+| Method | Usage |
+| --- | --- |
+| `checkIn(random, signal?)` | Pass `false` for a fixed reward or `true` for a random reward. A concurrent check-in in the same session rejects with `AbortError`. |
+| `setCollection(postId, action, signal?)` | Pass `"add"` to save a post or `"remove"` to remove it from the collection. |
+| `upvote(commentId, signal?)` | Upvote the original post or a reply with the thumbs-up button. |
+| `appreciate(commentId, signal?)` | Give appreciation with the drumstick button. This is separate from an upvote. |
+| `blockMember(name, signal?)` | Pass the member's username, not their numeric ID. |
+| `createComment({ postId, content }, signal?)` | Submit a Markdown reply. Leading and trailing whitespace is trimmed. |
+| `createPost({ title, content, category, rank }, signal?)` | Pass Markdown content and a category slug. Use `0` for public, `1`–`6` for a minimum reader level, or `255` for private. |
 
-## 会话接入
+**Use the right ID.** For a `PostPageData` result named `post`, use `post.id` for collections and replies, `post.commentId` for reactions to the original post, and `reply.id` for reactions to a reply. If `post.commentId` is missing, load page 1 instead of substituting `post.id`.
+
+### Example: save or remove a post
+
+Capture the app's session signal before the first asynchronous step. Check it again before updating the UI or cache. The example below is a press handler, not a request to run during render.
 
 ```ts
-import {
-	getSession,
-	onSessionChange,
-	signOut,
-	verifySession,
-} from "@seekmate/native";
+import { setCollection, type PostPageData } from "@seekmate/native";
+import { getSessionSignal } from "@/lib/auth/session";
+import { isCancelledWrite, showWriteError } from "@/lib/toast/write";
 
-// 同步读取，不发请求。冷启动尚未确认身份时为 unknown。
-const current = getSession();
-
-const unsubscribe = onSessionChange((session) => {
-	if (session.status === "authenticated") {
-		// 按 session.userId 切换用户和查询缓存。
-	} else if (session.status === "mismatch") {
-		// 当前 Cookie 属于 session.userId，不可继续使用原账号的缓存。
-	} else if (session.status === "guest") {
-		// 清理旧用户的 UI、查询缓存及持久化缓存。
-	} else if (session.cleanupFailed) {
-		// 禁用登录和用户请求，提示用户重试 signOut()。
-	}
-});
-
-// 冷启动时向服务器确认身份，不需要持久化 UID。
-const restored = await verifySession();
-
-// 登录页直接使用现有 WebView，无需前置调用。可信页面发来登录完成信号后：
-const verified = await verifySession();
-if (verified.status === "authenticated") {
-	// 登录完成，使用 verified.userId，不直接采信 WebView 消息中的 UID。
+async function toggleCollection(post: PostPageData, refresh: () => void) {
+  const signal = getSessionSignal();
+  const action = post.interactions.isFavorited ? "remove" : "add";
+  try {
+    await setCollection(post.id, action, signal);
+  } catch (error) {
+    if (!isCancelledWrite(error, signal)) {
+      showWriteError(error, "Could not confirm the change. Refresh before retrying.");
+    }
+    return;
+  }
+  if (!signal.aborted) refresh();
 }
-
-// 用户退出时：先停用发起请求的 WebView，等待原生清理完成。
-await signOut();
-// 订阅方卸载时：
-unsubscribe();
 ```
 
-- `getSession()` 同步读取 Native 最近提交的会话，不触发验证或通知。状态、UID 和清理失败标记不变时返回同一个只读对象；订阅回调收到的也是这个快照。业务层可直接用 `useSyncExternalStore(onSessionChange, getSession)` 订阅。
-- `verifySession()` 由 Native 读取当前 WebView Cookie，独立请求站点根页，不用缓存、不接受重定向，从唯一的配置脚本提取服务器 UID。只有 `authenticated` 可认定登录成功；`guest` 只表示服务端明确报告游客。网络异常、站点验证或配置无效返回 `unknown`，不覆盖之前已确认的身份。
-- `verifySession(expectedUserId)` 额外要求服务器 UID 与传入的正整数一致。无论是否已有会话，都由 Native 比较。不同则返回 `{ status: "mismatch", userId: 实际UID }`，不清 Cookie，暂停列表请求。确认切换账号并隔离旧缓存后，可重新调用无参验证接受当前身份；也可主动退出。
-- 每轮显式验证都会隔离旧请求，包括同账号重登。并发且预期 UID 相同的验证共享一次网络请求；不同预期以最新调用为准。只在原生验证期间暂停普通请求，打开、关闭 WebView 不改变 Native 状态。
-- `getPosts` 复用列表身份。出现账号冲突或 HTTP 401 时，同代并发请求共享复核；身份冲突的页面不会作为成功结果交给缓存。与显式验证不同，后台复核确认原账号已退出或账号不符时自动执行本地退出。旧代的结果不会提交给新会话。
-- `onSessionChange` 返回取消订阅函数。包在原生操作结束后按最新会话快照通知订阅方，不轮询，也不会监听外部 WebView 的每次 Cookie 变化。首次恢复以 `verifySession` 的返回值为准。`unknown` 不等于退出。
-- **`signOut()` 清空此 App 默认 WebView CookieManager 的全部站点 Cookie**，包括非 NodeSeek 的 Cookie；不调用服务器注销接口。重复退出合并，清理失败会拒绝 Promise 并阻止新登录和请求，直到重试成功。接入后不要再并行执行原有的 `NitroCookies.clearAll()`。原生层无法取消包外的 WebView 或旧 JS 网络请求，切换账号时需由调用方暂停它们。
+Disable the action while it is pending. Do not automatically retry writes, including through a mutation library. The native client does not follow POST redirects or replay a write after verification.
 
-## 构建准备
+## Handle cancellation and errors
 
-使用主工程的 Android SDK、NDK、CMake 和 JDK。另需 rustup、Rust 1.99.1 和可在 Gradle 的 PATH 中找到的 `cargo-ndk`。在 `packages/native/rust` 执行：
+Aborting a signal cancels the underlying OkHttp call. The 30-second network timeout includes reading the response body. Ignore stale completions after a session change, even if the same user signs in again.
+
+Check `error.name` for cancellation. Some write errors also expose `error.code`; these codes are not a complete list of server failures. Do not parse `error.message` in screen code.
+
+| Signal or error | What to do |
+| --- | --- |
+| `signal.aborted` or `name === "AbortError"` | Skip stale UI updates, notifications, and cache rollbacks. |
+| `TIMEOUT` or `NETWORK` | Refresh before retrying. The server may already have applied the change. The same applies if a request was cancelled after sending. |
+| `VERIFICATION` | Ask the user to complete the site challenge in the app's WebView, then let them retry manually. |
+| `UPVOTE_SELF` or `UPVOTE_QUOTA` | Explain the self-upvote or 24-hour quota restriction. The client infers these codes from recognized server messages; they are not official NodeSeek status codes. |
+| `UPVOTE_AUTH` | Check the current session. Do not assume a single failed request means the user signed out. |
+| Other errors | Show a fallback message. Keep drafts intact and refresh before resubmitting. |
+
+For automatic check-in, call `checkIn` only when `getAttendance` resolves to `null`. Do not treat a failed lookup as permission to submit. See [AutoCheckIn](../../state/autoCheckIn.tsx).
+
+## Session and sign-in
+
+In the app, [SessionProvider](../../state/session/index.tsx) handles startup and cache ownership. Use [`useSession()` or `useUserId()`](../../hooks/useSession.ts) in React components. Use the [app's session helpers](../../lib/auth/session.ts) for sign-in, sign-out, and task cancellation. These helpers are not exports of `@seekmate/native`.
+
+For code that integrates directly with the package:
+
+| Method | Behavior |
+| --- | --- |
+| `getSession()` | Reads the latest committed `Session` synchronously without a network request. The snapshot is stable while its public fields are unchanged. |
+| `onSessionChange(listener)` | Subscribes to committed snapshot changes and returns an unsubscribe function. It does not observe every WebView cookie change. |
+| `verifySession(expectedUserId?)` | Returns `Promise<Session>`. Checks the current WebView cookies against the site root without caching or following redirects. An optional positive user ID is for comparison only. |
+| `signOut()` | Returns `Promise<void>`. Cancels native requests and clears local WebView cookies. It does not call a server logout endpoint. |
+
+Use the **result of `verifySession()`**, not a previous snapshot, to confirm sign-in. Explicit verification invalidates earlier requests, so do not call it before every API request.
+
+| `session.status` | Meaning and next step |
+| --- | --- |
+| `authenticated` | The server confirmed `session.userId`. Use only that account's data. |
+| `guest` | The server explicitly reported a guest. Allow public browsing and disable account actions. |
+| `mismatch` | `session.userId` is the actual server user, not the expected one. Requests are blocked. Isolate the previous account's data and ask the user before accepting the new account with `verifySession()` or signing out. |
+| `unknown` | Identity is unconfirmed. A failed verification can return `unknown` while `getSession()` retains a previously confirmed identity. If `cleanupFailed` is true, retry sign-out before allowing sign-in or requests. |
+
+**Sign-out clears cookies for every site in the app's default WebView `CookieManager`, not just NodeSeek.** Use `signOutUserSession()` in SeekMate so the app also stops its own tasks and clears private caches. Do not run a second cookie cleanup in parallel.
+
+## Build and test
+
+Use the host app's Android SDK, NDK, CMake, and JDK. Install rustup and make sure Gradle can find `cargo-ndk` on `PATH`. The [Rust toolchain file](rust/rust-toolchain.toml) pins the compiler and Android targets.
+
+From the repository root:
 
 ```sh
-rustup toolchain install 1.99.1 --profile minimal
+pnpm install
 cargo install cargo-ndk --version 4.1.2 --locked
-rustup target add aarch64-linux-android x86_64-linux-android armv7-linux-androideabi i686-linux-android
+pnpm prebuild:android
+pnpm build:android:debug
+```
+
+Install the debug APK from `android/app/build/outputs/apk/debug/` and start Metro with `pnpm start`. Rebuild and reinstall the app after native changes. Reloading Metro alone does not update the native module.
+
+The generated bindings are checked in. After changing [`src/SeekMate.nitro.ts`](src/SeekMate.nitro.ts), run `pnpm --filter @seekmate/native run generate` before rebuilding.
+
+```sh
+pnpm --filter @seekmate/native run check
+pnpm check:android
+pnpm test
+cd packages/native/rust
 cargo test --workspace --locked
 ```
 
-如果只编译部分 ABI，安装对应 Rust target 即可。CMake 按 `reactNativeArchitectures` 调用 Cargo，生成 `seekmate-bridge` 静态库及 `cxx` 头文件，不需要复制 `.so`。
-
-## 主工程构建
-
-1. 根工程通过 `workspace:*` 引用本包，复用 `react-native-nitro-modules@0.37.2`。业务层会话接入见 [ADR-0002](../../docs/adr/0002-android-native-session.md)。
-2. 在仓库根运行 `pnpm install`，然后 `pnpm prebuild:android`、`pnpm run:android`。需要重新编译原生应用，不能只刷新 Metro。
-3. Android 自动链接会加载 `SeekMateNativePackage`。当前读写链路仅支持 Android，不提供 iOS 或 Web 回退。
-
-`nitrogen/generated` 已包含 Android 与共享 C++ 绑定。修改 `src/SeekMate.nitro.ts` 后，在包目录运行 `pnpm run generate` 和 `pnpm run check`。未接入 workspace 时，可先在包目录用 `pnpm install --ignore-workspace --lockfile=false` 安装开发依赖。
+See the [public TypeScript exports](src/index.ts) for exact method signatures and result types.

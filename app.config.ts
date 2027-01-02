@@ -37,6 +37,9 @@ const config = ({ config }: ConfigContext): ExpoConfig => {
 					buildArchs: abis,
 					enableMinifyInReleaseBuilds: releaseOptimizationEnabled,
 					enableShrinkResourcesInReleaseBuilds: releaseOptimizationEnabled,
+					extraProguardRules: `
+						-keep class com.swmansion.rnscreens.ScreenContainer { *; }
+					`,
 				},
 				ios: {
 					extraPods: [
@@ -50,7 +53,7 @@ const config = ({ config }: ConfigContext): ExpoConfig => {
 		],
 		[
 			"./plugins/withAndroidBuildVersions.ts",
-			{ gradleVersion: "9.6.0", agpVersion: "9.4.1" },
+			{ gradleVersion: "9.6.1", agpVersion: "9.4.1" },
 		],
 		[
 			"./plugins/withGradleJvmArgs.ts",
